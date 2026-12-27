@@ -110,6 +110,28 @@ class CentralSyncServiceTest {
     }
 
     @Test
+    fun `an interrupted push that left no request is requested at the start`() = runBlocking {
+        order.interruptedPush = { true }
+
+        service.start(dao)
+
+        eventually { order.pushAttempts == 1 && status(SyncEntity.ORDER) == SyncPersistStatus.IDLE }
+        delay(200)
+        assertEquals(1, order.pushAttempts)
+        assertEquals(0, invoice.pushAttempts)
+    }
+
+    @Test
+    fun `sync still works when the check for interrupted pushes fails`() = runBlocking {
+        order.interruptedPush = { error("database closed") }
+        service.start(dao)
+
+        order.write("A")
+
+        eventually { order.pushed == listOf(listOf("A")) }
+    }
+
+    @Test
     fun `sync status changes keep the pull checkpoint`() = runBlocking {
         order.write("A")
         dao.setLastSyncedAtIso(SyncEntity.ORDER, "2026-01-01T00:00:00Z")
@@ -151,6 +173,7 @@ class CentralSyncServiceTest {
         var pulls = 0
         var backendEvents = 0
         var failPushes = false
+        var interruptedPush: () -> Boolean = { false }
         var duringFirstPush: suspend () -> Unit = {}
 
         suspend fun write(row: String) {
@@ -169,6 +192,8 @@ class CentralSyncServiceTest {
             log += batch
             return SyncResult.Success(batch.size)
         }
+
+        override suspend fun hasInterruptedPush() = interruptedPush()
 
         override suspend fun pullFromServer(): SyncResult {
             pulls++

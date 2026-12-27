@@ -431,6 +431,9 @@ available-for-import (customer group/type), or the file repo's entity-scoped
 Before starting each push/pull, `CentralSyncService` persists `PENDING_PUSH` / `PENDING_PULL` to the sync-state table (`SyncStateEntity` in the
 workspace's `AmpairsWorkspaceDatabase`). On restart, the DAO observation in `start()` immediately picks up any persisted pending states and re-triggers the sync.
 
+`start()` also asks each delegate `hasInterruptedPush()` once and requests a push when it returns true. Only
+files need it: a row left in `UPLOADING` by a killed app is sent again even if no `PENDING_PUSH` is left.
+
 ---
 
 ## SyncStatusName Enum (DB storage)
