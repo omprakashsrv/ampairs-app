@@ -12,15 +12,18 @@ import com.ampairs.product.db.entity.BrandEntity
 import com.ampairs.product.db.entity.CategoryEntity
 import com.ampairs.product.db.entity.GroupEntity
 import com.ampairs.product.db.entity.SubCategoryEntity
+import com.ampairs.product.util.ProductLogger
 import com.ampairs.sync.SyncEntity
 import com.ampairs.sync.db.SyncStateDao
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -125,6 +128,18 @@ class ProductCatalogRepository(
         }
     }
 
+    /**
+     * The item's main photo. Observing it also asks the server once for the item's current photos, because
+     * the central file sync doesn't pull. Without a connection it stays at the photo stored here.
+     */
+    fun observeFreshPhoto(type: ProductCatalogType, id: String): Flow<FileItem?> = channelFlow {
+        launch {
+            fileRepository.pullFromServer(type.toFileEntityType(), id)
+                .onFailure { ProductLogger.w("ProductCatalogRepository", "Photo refresh failed", it) }
+        }
+        fileRepository.observePrimaryFile(type.toFileEntityType(), id).collect { send(it) }
+    }
+
     suspend fun createItem(type: ProductCatalogType, uid: String, name: String): Result<Unit> = runCatching {
         when (type) {
             ProductCatalogType.BRANDS -> brandDao.insert(BrandEntity(id = uid, name = name, synced = 0))
@@ -164,9 +179,10 @@ class ProductCatalogRepository(
     }
 }
 
-private fun FileItem?.effectiveUrl(): String? {
+internal fun FileItem?.effectiveUrl(): String? {
     this ?: return null
-    if (uploadStatus == FileUploadStatus.PENDING || uploadStatus == FileUploadStatus.UPLOADING) {
+    // Also when the upload failed, e.g. without a connection: it is tried again.
+    if (uploadStatus != FileUploadStatus.COMPLETED) {
         localPath?.let { return "file://$it" }
     }
     return imageUrl.takeIf { it.isNotBlank() }
