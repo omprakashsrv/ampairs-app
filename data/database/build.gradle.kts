@@ -41,6 +41,12 @@ kotlin {
         }
 
         val desktopMain by getting
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+                implementation(kotlin("reflect"))
+            }
+        }
 
         val iosArm64Main by getting
         val iosSimulatorArm64Main by getting

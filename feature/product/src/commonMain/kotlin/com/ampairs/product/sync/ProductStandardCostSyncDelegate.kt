@@ -63,12 +63,7 @@ class ProductStandardCostSyncDelegate(
         for (batch in unsynced.chunked(100)) {
             api.push(batch.asStandardCostApiModels())
                 .onSuccess {
-                    batch.forEach { row ->
-                        // Soft-deleted rows are now confirmed on the server → hard-delete locally.
-                        // Active rows just flip to synced.
-                        if (!row.active) dao.deleteByUid(row.id)
-                        else dao.markAsSynced(row.id)
-                    }
+                    batch.forEach { dao.markPushed(it) }
                     pushed += batch.size
                 }
                 .onFailure { error ->
@@ -77,9 +72,9 @@ class ProductStandardCostSyncDelegate(
                     lastError = error
                 }
         }
-        // Rule 2 (/offline-sync): nothing pushed + failures present must surface as failure, not
-        // Success(0), so CentralSyncService marks the entity FAILED and retries on reconnect.
-        if (pushed == 0 && failed > 0) {
+        // Rule 2 (/offline-sync): any failed batch must surface as failure, so CentralSyncService
+        // keeps the entity PENDING_PUSH and retries it.
+        if (failed > 0) {
             throw lastError ?: Exception("$failed standard cost(s) failed to push — will retry on reconnect")
         }
         pushed

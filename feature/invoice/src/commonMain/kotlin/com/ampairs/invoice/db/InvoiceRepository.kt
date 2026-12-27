@@ -1,7 +1,6 @@
 package com.ampairs.invoice.db
 
 import androidx.paging.PagingSource
-import androidx.room3.Transaction
 import com.ampairs.customer.data.CustomerDataService
 import com.ampairs.invoice.db.dao.InvoiceDao
 import com.ampairs.invoice.db.dao.InvoiceItemDao
@@ -54,25 +53,12 @@ class InvoiceRepository(
             invoiceEntity
         }
         val numbered = if (withRef.invoice_number.isBlank()) assignNumber(withRef) else withRef
-        persist(numbered, invoiceItems)
+        invoiceDao.saveInvoice(numbered.copy(synced = 0), invoiceItems)
         markPending()
         // Fire AFTER the DB write completes (and outside the Room transaction) — the listeners write
         // to a different database (the party ledger). Only local saves reach here; sync-pulled writes
         // go straight to the DAO via the sync delegate, so this never causes sync churn.
         notifyFinalizationChange(previous?.status, previous?.total_cost, numbered)
-    }
-
-    @Transaction
-    private suspend fun persist(invoiceEntity: InvoiceEntity, invoiceItems: List<InvoiceItemEntity>) {
-        invoiceDao.insert(invoiceEntity.copy(synced = 0))
-        // Lines the user removed while billing are no longer in [invoiceItems]. Soft-delete the ones
-        // that still exist in Room (active = 0) and keep them so the deletion rides along on the next
-        // invoice /sync push (in-band delete); the backend then propagates it to every device.
-        val currentIds = invoiceItems.map { it.id }.toSet()
-        val removed = invoiceItemDao.getAllInvoiceItemsRaw(invoiceEntity.id)
-            .filter { it.id !in currentIds && it.active == 1L }
-            .map { it.copy(active = 0, soft_deleted = 1) }
-        invoiceItemDao.insertAll(invoiceItems + removed)
     }
 
     /**

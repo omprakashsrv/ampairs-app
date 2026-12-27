@@ -45,17 +45,14 @@ class GeoZoneSyncDelegate(
             for (batch in unsynced.chunked(100)) {
                 try {
                     api.bulkUpdateGeoZones(batch.map { it.toGeoZone() })
-                    for (z in batch) {
-                        if (!z.active) geoZoneDao.hardDeleteGeoZone(z.id)
-                        else geoZoneDao.insertGeoZone(z.copy(synced = true))
-                    }
+                    batch.forEach { geoZoneDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     PricingLogger.w("GeoZoneSyncDelegate", "Batch push failed", batchError)
                     failedCount += batch.size
                 }
             }
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount geo zone(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

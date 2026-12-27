@@ -175,7 +175,7 @@ class TaxSyncDelegate(
                     if (!code.isActive) {
                         // Queued unsubscribe — confirm on server, then remove locally.
                         if (api.unsubscribeFromTaxCode(code.id).isSuccess) {
-                            taxCodeDao.delete(code.id)
+                            taxCodeDao.markPushed(code)
                             pushed++
                         } else {
                             failed++
@@ -189,7 +189,7 @@ class TaxSyncDelegate(
                             customName = code.customName,
                         )
                         if (result.isSuccess) {
-                            taxCodeDao.updateSyncStatus(code.id, "SYNCED")
+                            taxCodeDao.markPushed(code)
                             pushed++
                         } else {
                             failed++
@@ -201,7 +201,7 @@ class TaxSyncDelegate(
                 }
             }
 
-            if (pushed == 0 && failed > 0) {
+            if (failed > 0) {
                 Result.failure(Exception("$failed tax code change(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(pushed)

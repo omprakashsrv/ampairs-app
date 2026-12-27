@@ -67,17 +67,18 @@ class PartyBalanceSyncDelegate(
                 val response = api.pushPartyBalances(batch.map { it.toApi() })
                 // Take the server's opening fields, then recompute the closing from the LOCAL ledger
                 // (the client owns invoice receivables; the server's closing may be stale/zero).
-                response.forEach {
-                    partyBalanceDao.insert(it.toEntity(synced = true))
-                    poster.recomputeAndCache(it.partyUid)
+                val byParty = response.associateBy { it.partyUid }
+                batch.forEach { balance ->
+                    val resolved = byParty[balance.party_uid]?.toEntity(synced = true)
+                    partyBalanceDao.markPushed(balance, resolved)
+                    if (resolved != null) poster.recomputeAndCache(balance.party_uid)
                 }
-                batch.forEach { partyBalanceDao.markSynced(it.uid) }
                 synced += batch.size
             } catch (e: Exception) {
                 failed += batch.size
             }
         }
-        if (synced == 0 && failed > 0) {
+        if (failed > 0) {
             Result.failure(Exception("$failed party balance(s) failed to push — will retry on reconnect"))
         } else {
             Result.success(synced)

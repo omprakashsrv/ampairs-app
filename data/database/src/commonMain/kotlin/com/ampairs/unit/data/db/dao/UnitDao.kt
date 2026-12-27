@@ -105,4 +105,14 @@ interface UnitDao {
     suspend fun updateUnits(units: List<UnitEntity>) {
         insertUnits(units)
     }
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: UnitEntity) {
+        if (getUnitById(pushed.id) != pushed) return
+        if (pushed.active) insertUnit(pushed.copy(synced = true)) else hardDeleteUnit(pushed.id)
+    }
 }

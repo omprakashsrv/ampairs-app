@@ -4,10 +4,9 @@ import com.ampairs.form.FORM_SYNC_BATCH_SIZE
 import com.ampairs.form.data.api.ConfigApi
 import com.ampairs.form.data.db.FormFieldDao
 import com.ampairs.form.data.db.FormSchemaDao
-import com.ampairs.form.data.db.FormSchemaEntity
 import com.ampairs.form.data.db.FormSectionDao
 import com.ampairs.form.data.db.buildSchema
-import com.ampairs.form.data.db.toEntity
+import com.ampairs.form.data.db.toAggregate
 import com.ampairs.form.data.db.toLegacySchema
 import com.ampairs.form.domain.EntityConfigSchema
 import com.ampairs.form.domain.FieldDataType
@@ -117,22 +116,11 @@ class ConfigRepository(
     }
 
     private suspend fun replaceLocal(schema: FormSchema, dirty: Boolean) {
-        sectionDao.deleteByEntityType(schema.entityType)
-        fieldDao.deleteByEntityType(schema.entityType)
-        sectionDao.insertAll(schema.sections.map { it.toEntity(schema.entityType) })
-        fieldDao.insertAll(schema.fields.map { it.toEntity(schema.entityType) })
         // Never regress the push base: an editor save carries the version its working copy was
         // loaded with, which may predate a newer pull/conflict-recovery — keep the max so the
         // next push presents the freshest base_version.
         val knownVersion = schemaDao.getByEntityType(schema.entityType)?.version ?: 0
-        schemaDao.upsert(
-            FormSchemaEntity(
-                entityType = schema.entityType,
-                version = maxOf(schema.version, knownVersion),
-                dirty = dirty,
-                updatedAt = schema.lastUpdated,
-            )
-        )
+        schemaDao.replaceAggregate(schema.copy(version = maxOf(schema.version, knownVersion)).toAggregate(dirty))
     }
 }
 

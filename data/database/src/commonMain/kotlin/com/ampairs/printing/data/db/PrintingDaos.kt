@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -101,4 +102,14 @@ interface PrintTemplateDao {
 
     @Query("DELETE FROM print_templates WHERE id = :id")
     suspend fun delete(id: String)
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: PrintTemplateEntity) {
+        if (getById(pushed.id) != pushed) return
+        if (pushed.active) markSynced(pushed.id) else delete(pushed.id)
+    }
 }

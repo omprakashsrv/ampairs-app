@@ -70,13 +70,7 @@ class UnitSyncDelegate(
                     val payload = batch.map { it.toUnit() }
                     unitApi.bulkUpdateUnits(payload)
                     // Push succeeded — reconcile each row locally.
-                    for (entity in batch) {
-                        if (!entity.active) {
-                            unitDao.hardDeleteUnit(entity.id)
-                        } else {
-                            unitDao.insertUnit(entity.copy(synced = true))
-                        }
-                    }
+                    batch.forEach { unitDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     UnitLogger.w("UnitSyncDelegate", "Batch push failed", batchError)
@@ -84,7 +78,7 @@ class UnitSyncDelegate(
                 }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount unit(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

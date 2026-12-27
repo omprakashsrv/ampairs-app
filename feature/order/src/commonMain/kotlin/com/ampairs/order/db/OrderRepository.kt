@@ -1,13 +1,11 @@
 package com.ampairs.order.db
 
 import androidx.paging.PagingSource
-import androidx.room3.Transaction
 import com.ampairs.customer.data.CustomerDataService
 import com.ampairs.order.api.OrderApi
 import com.ampairs.order.api.model.toApiModel
 import com.ampairs.order.api.model.toOrderDatabaseModel
 import com.ampairs.order.db.dao.OrderDao
-import com.ampairs.order.db.dao.OrderItemDao
 import com.ampairs.order.db.entity.OrderEntity
 import com.ampairs.order.db.entity.OrderItemEntity
 import com.ampairs.order.domain.Order
@@ -31,25 +29,15 @@ import kotlin.time.Clock
 @Inject
 class OrderRepository(
     val orderDao: OrderDao,
-    val orderItemDao: OrderItemDao,
     val productDataService: ProductDataService,
     val customerDataService: CustomerDataService,
     val orderApi: OrderApi,
     val syncStateDao: SyncStateDao,
     val sequenceNumberProvider: SequenceNumberProvider,
 ) {
-    @Transaction
     suspend fun saveOrder(orderEntity: OrderEntity, orderItems: List<OrderItemEntity>) {
         val numbered = if (orderEntity.order_number.isBlank()) assignOrderNumber(orderEntity) else orderEntity
-        orderDao.insert(numbered.copy(synced = 0))
-        // Lines the user removed in the editor are no longer in [orderItems]. Soft-delete the ones
-        // that still exist in Room (active = 0) and keep them so the deletion rides along on the next
-        // order /sync push (in-band delete); the backend then propagates it to every device.
-        val currentIds = orderItems.map { it.id }.toSet()
-        val removed = orderItemDao.getAllOrderItemsRaw(orderEntity.id)
-            .filter { it.id !in currentIds && it.active == 1 }
-            .map { it.copy(active = 0, soft_deleted = 1) }
-        orderItemDao.insertAll(orderItems + removed)
+        orderDao.saveOrder(numbered.copy(synced = 0), orderItems)
         markPending()
     }
 

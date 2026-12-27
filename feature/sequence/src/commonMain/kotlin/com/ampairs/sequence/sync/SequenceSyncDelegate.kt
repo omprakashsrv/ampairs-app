@@ -74,13 +74,7 @@ class SequenceSyncDelegate(
             for (batch in unsyncedDefinitions.chunked(100)) {
                 try {
                     sequenceApi.bulkUpdateDefinitions(batch.map { it.toDefinition() })
-                    for (entity in batch) {
-                        if (!entity.active) {
-                            definitionDao.hardDeleteDefinition(entity.uid)
-                        } else {
-                            definitionDao.insertDefinition(entity.copy(synced = true))
-                        }
-                    }
+                    batch.forEach { definitionDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     SequenceLogger.w("SequenceSyncDelegate", "Definition batch push failed", batchError)
@@ -105,7 +99,7 @@ class SequenceSyncDelegate(
                         } else {
                             entity.status
                         }
-                        allocationDao.insertAllocation(entity.copy(status = status, synced = true))
+                        allocationDao.markReported(entity, status)
                     }
                     syncedCount += unsyncedAllocations.size
                 } catch (reportError: Exception) {
@@ -114,7 +108,7 @@ class SequenceSyncDelegate(
                 }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount sequence record(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

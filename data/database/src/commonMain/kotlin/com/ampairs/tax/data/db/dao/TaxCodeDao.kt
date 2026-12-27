@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import androidx.room3.Update
 import com.ampairs.tax.data.db.entity.TaxCodeEntity
 import kotlinx.coroutines.flow.Flow
@@ -71,4 +72,16 @@ interface TaxCodeDao {
 
     @Query("DELETE FROM tax_codes")
     suspend fun deleteAll()
+
+    /**
+     * Settle a code after the server accepted [pushed]: mark it synced, or drop it if it was an
+     * unsubscribe. Does nothing if its settings were edited while the push was in flight — the edit
+     * stays pending. Usage counters are local-only, so they do not count as an edit.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: TaxCodeEntity) {
+        val current = getById(pushed.id) ?: return
+        if (current.copy(usageCount = pushed.usageCount, lastUsedAt = pushed.lastUsedAt) != pushed) return
+        if (pushed.isActive) updateSyncStatus(pushed.id, "SYNCED") else delete(pushed.id)
+    }
 }

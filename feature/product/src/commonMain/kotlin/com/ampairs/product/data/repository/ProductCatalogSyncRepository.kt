@@ -106,7 +106,7 @@ class ProductCatalogSyncRepository(
         val unsynced = groupDao.unSyncedGroups()
         if (unsynced.isEmpty()) return 0
         return api.updateGroups(unsynced.asGroupApiModel()).fold(
-            onSuccess = { unsynced.forEach { groupDao.markAsSynced(it.id) }; unsynced.size },
+            onSuccess = { unsynced.forEach { groupDao.markPushed(it) }; unsynced.size },
             onFailure = { throw it },
         )
     }
@@ -115,7 +115,7 @@ class ProductCatalogSyncRepository(
         val unsynced = categoryDao.unSyncedCategories()
         if (unsynced.isEmpty()) return 0
         return api.updateCategories(unsynced.asCategoryApiModel()).fold(
-            onSuccess = { unsynced.forEach { categoryDao.markAsSynced(it.id) }; unsynced.size },
+            onSuccess = { unsynced.forEach { categoryDao.markPushed(it) }; unsynced.size },
             onFailure = { throw it },
         )
     }
@@ -124,7 +124,7 @@ class ProductCatalogSyncRepository(
         val unsynced = brandDao.unSyncedBrands()
         if (unsynced.isEmpty()) return 0
         return api.updateBrands(unsynced.asBrandApiModel()).fold(
-            onSuccess = { unsynced.forEach { brandDao.markAsSynced(it.id) }; unsynced.size },
+            onSuccess = { unsynced.forEach { brandDao.markPushed(it) }; unsynced.size },
             onFailure = { throw it },
         )
     }
@@ -133,7 +133,7 @@ class ProductCatalogSyncRepository(
         val unsynced = subCategoryDao.unSyncedSubCategories()
         if (unsynced.isEmpty()) return 0
         return api.updateSubCategories(unsynced.asSubCategoryApiModel()).fold(
-            onSuccess = { unsynced.forEach { subCategoryDao.markAsSynced(it.id) }; unsynced.size },
+            onSuccess = { unsynced.forEach { subCategoryDao.markPushed(it) }; unsynced.size },
             onFailure = { throw it },
         )
     }

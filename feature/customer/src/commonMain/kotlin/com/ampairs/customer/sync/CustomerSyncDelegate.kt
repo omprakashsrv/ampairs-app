@@ -81,19 +81,13 @@ class CustomerSyncDelegate(
                     }
                     if (sanitized.isEmpty()) {
                         // Whole batch is unsyncable garbage — mark done locally so it stops retrying.
-                        batch.forEach { customerDao.insertCustomer(it.copy(synced = true)) }
+                        batch.forEach { customerDao.markPushed(it) }
                         syncedCount += batch.size
                         continue
                     }
                     customerApi.bulkUpdateCustomers(sanitized)
                     // Push succeeded — reconcile each row locally.
-                    for (entity in batch) {
-                        if (!entity.active) {
-                            customerDao.deleteCustomer(entity.id)
-                        } else {
-                            customerDao.insertCustomer(entity.copy(synced = true))
-                        }
-                    }
+                    batch.forEach { customerDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     ErrorTracking.captureException(batchError, "CustomerSyncDelegate.pushPending.bulk")
@@ -102,7 +96,7 @@ class CustomerSyncDelegate(
                 }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount customer(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

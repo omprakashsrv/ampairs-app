@@ -145,8 +145,8 @@ class UnitRepository(
     override suspend fun productIdsWithUnsyncedConversions(): List<String> =
         unitConversionDao.productIdsWithUnsyncedConversions()
 
-    override suspend fun markConversionsSynced(productId: String) {
-        unitConversionDao.markSyncedByProduct(productId)
+    override suspend fun markConversionsSynced(productId: String, pushed: List<UnitConversionData>) {
+        unitConversionDao.markPushed(productId, pushed.map { it.toEntity(synced = true) })
     }
 
     override suspend fun replaceConversionsFromServer(productId: String, conversions: List<UnitConversionData>) {

@@ -62,7 +62,15 @@ fun buildSchema(
     lastUpdated = header?.updatedAt,
 )
 
+fun FormAggregate.toDomain(): FormSchema = buildSchema(header.entityType, header, sections, fields)
+
 // ---- domain -> Room rows ---------------------------------------------------------------------
+
+fun FormSchema.toAggregate(dirty: Boolean) = FormAggregate(
+    header = FormSchemaEntity(entityType = entityType, version = version, dirty = dirty, updatedAt = lastUpdated),
+    sections = sections.map { it.toEntity(entityType) },
+    fields = fields.map { it.toEntity(entityType) },
+)
 
 fun FormSection.toEntity(entityType: String) = FormSectionEntity(
     uid = uid, entityType = entityType, name = name, displayOrder = displayOrder, visible = visible,

@@ -121,4 +121,20 @@ interface PurchaseDao {
         insertPurchases(purchases)
         insertPurchaseItems(items)
     }
+
+    /**
+     * Settle a purchase after the server accepted it with [pushedItems]: mark it synced, or drop it if
+     * it was soft-deleted. Does nothing if the purchase or a line was edited while the push was in
+     * flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: PurchaseEntity, pushedItems: List<PurchaseItemEntity>) {
+        if (selectById(pushed.id) != pushed || getPurchaseItems(pushed.id).toSet() != pushedItems.toSet()) return
+        if (pushed.active == 1L) {
+            markAsSynced(pushed.id)
+        } else {
+            deletePurchaseItems(pushed.id)
+            deleteById(pushed.id)
+        }
+    }
 }

@@ -44,10 +44,7 @@ class InventoryItemSyncDelegate(
             for (batch in unsynced.chunked(100)) {
                 api.bulkUpsertItems(batch.map { it.toInventoryItem() })
                     .onSuccess {
-                        batch.forEach { entity ->
-                            if (!entity.active) dao.hardDeleteItem(entity.id)
-                            else dao.insertItem(entity.copy(synced = true))
-                        }
+                        batch.forEach { dao.markPushed(it) }
                         syncedCount += batch.size
                     }
                     .onFailure { e ->
@@ -55,7 +52,7 @@ class InventoryItemSyncDelegate(
                         failedCount += batch.size
                     }
             }
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount inventory item(s) failed to push"))
             } else {
                 Result.success(syncedCount)

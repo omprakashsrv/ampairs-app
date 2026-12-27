@@ -84,16 +84,14 @@ class ProductSyncDelegate(
         // One failed batch must not abort the rest (reference pattern: CustomerSyncDelegate) —
         // remaining batches still push; failed rows stay synced=0 and retry next cycle.
         for (batch in toPush.chunked(100)) {
-            val apiModels = batch.map { it.asProductApiModel() }.withConversions()
+            val conversions = unitConversionSync.conversionsForProducts(batch.map { it.id })
+            val apiModels = batch.map { it.asProductApiModel() }.withConversions(conversions)
             productApi.bulkUpdateProducts(apiModels)
                 .onSuccess {
                     batch.forEach { entity ->
-                        // Soft-deleted rows are now confirmed on the server → hard-delete locally.
-                        // Active rows just flip to synced.
-                        if (entity.soft_deleted == 1) productDao.deleteById(entity.id)
-                        else productDao.insert(entity.copy(synced = 1))
+                        productDao.markPushed(entity)
                         // Conversions were carried in the same payload → mark them synced too.
-                        unitConversionSync.markConversionsSynced(entity.id)
+                        unitConversionSync.markConversionsSynced(entity.id, conversions[entity.id].orEmpty())
                     }
                     pushed += batch.size
                 }
@@ -103,9 +101,9 @@ class ProductSyncDelegate(
                     lastError = error
                 }
         }
-        // Rule 2 (/offline-sync): nothing pushed + failures present must surface as failure,
-        // not Success(0), so CentralSyncService marks the entity FAILED and retries on reconnect.
-        if (pushed == 0 && failed > 0) {
+        // Rule 2 (/offline-sync): any failed batch must surface as failure, so CentralSyncService
+        // keeps the entity PENDING_PUSH and retries it.
+        if (failed > 0) {
             throw lastError ?: Exception("$failed product(s) failed to push — will retry on reconnect")
         }
         pushed
@@ -116,9 +114,9 @@ class ProductSyncDelegate(
      * product's active conversions, resolving the nested base/derived unit objects the DTO requires.
      * Conversions whose units can't be resolved locally are dropped (can't form a valid payload).
      */
-    private suspend fun List<ProductApiModel>.withConversions(): List<ProductApiModel> {
-        if (isEmpty()) return this
-        val byProduct = unitConversionSync.conversionsForProducts(map { it.id })
+    private suspend fun List<ProductApiModel>.withConversions(
+        byProduct: Map<String, List<UnitConversionData>>,
+    ): List<ProductApiModel> {
         if (byProduct.isEmpty()) return this
         val unitIds = byProduct.values.flatten().flatMapTo(mutableSetOf()) { listOf(it.baseUnitId, it.derivedUnitId) }
         val units = unitIds.associateWith { id -> unitLookup.getUnitById(id)?.toUnitApiModel() }

@@ -4,13 +4,10 @@ import com.ampairs.common.di.WorkspaceScope
 import com.ampairs.form.FORM_SYNC_BATCH_SIZE
 import com.ampairs.form.FormLogger
 import com.ampairs.form.data.api.ConfigApi
-import com.ampairs.form.data.db.FormFieldDao
+import com.ampairs.form.data.db.FormAggregate
 import com.ampairs.form.data.db.FormSchemaDao
-import com.ampairs.form.data.db.FormSchemaEntity
-import com.ampairs.form.data.db.FormSectionDao
-import com.ampairs.form.data.db.buildSchema
-import com.ampairs.form.data.db.toEntity
-import com.ampairs.form.domain.FormSchema
+import com.ampairs.form.data.db.toAggregate
+import com.ampairs.form.data.db.toDomain
 import com.ampairs.sync.SyncDelegate
 import com.ampairs.sync.SyncEntity
 import com.ampairs.sync.SyncEntityKey
@@ -33,8 +30,6 @@ import dev.zacsweers.metro.Inject
 class FormSyncDelegate(
     private val api: ConfigApi,
     private val schemaDao: FormSchemaDao,
-    private val sectionDao: FormSectionDao,
-    private val fieldDao: FormFieldDao,
     private val syncStateDao: SyncStateDao,
 ) : SyncDelegate {
 
@@ -59,7 +54,7 @@ class FormSyncDelegate(
             val schemas = response.content
             for (schema in schemas) {
                 val localDirty = schemaDao.getByEntityType(schema.entityType)?.dirty == true
-                if (!localDirty) replaceLocal(schema, dirty = false)   // local unsynced edits win otherwise
+                if (!localDirty) schemaDao.replaceAggregate(schema.toAggregate(dirty = false))   // local unsynced edits win otherwise
                 schema.lastUpdated?.takeIf { it.isNotBlank() && it > maxServerTime }?.let { maxServerTime = it }
                 total++
             }
@@ -71,20 +66,12 @@ class FormSyncDelegate(
     }
 
     private suspend fun pushPending(): Result<Int> = runCatching {
-        val dirty = schemaDao.getDirty()
-        if (dirty.isEmpty()) return@runCatching 0
+        val dirty = schemaDao.getDirty().mapNotNull { schemaDao.getAggregate(it.entityType) }
         var pushed = 0
         var failed = 0
-        for (header in dirty) {
-            val local = buildSchema(
-                entityType = header.entityType,
-                header = header,
-                sections = sectionDao.getByEntityType(header.entityType),
-                fields = fieldDao.getByEntityType(header.entityType),
-            )
+        for (local in dirty) {
             try {
-                val resolved = api.pushSchema(listOf(local)).firstOrNull()
-                if (resolved != null) replaceLocal(resolved, dirty = false) else schemaDao.setDirty(header.entityType, false)
+                push(local)
                 pushed++
             } catch (e: Exception) {
                 // Optimistic-version conflict recovery (spec 011): the server rejects a stale
@@ -92,12 +79,18 @@ class FormSyncDelegate(
                 // aggregate onto it (local edits win at aggregate level), and retry once. The
                 // header version is persisted BEFORE the retry, so even a failed retry leaves the
                 // next cycle pushing a fresh base_version — no permanent conflict loop.
-                FormLogger.w("FormSyncDelegate", "push failed for '${header.entityType}', rebasing on server version", e)
-                if (rebaseAndRetry(header, local)) pushed++ else failed++
+                FormLogger.w("FormSyncDelegate", "push failed for '${local.header.entityType}', rebasing on server version", e)
+                if (rebaseAndRetry(local)) pushed++ else failed++
             }
         }
-        if (pushed == 0 && failed > 0) throw Exception("$failed form schema(s) failed to push — will retry on reconnect")
+        if (failed > 0) throw Exception("$failed form schema(s) failed to push — will retry on reconnect")
         pushed
+    }
+
+    /** Push one aggregate and store the server's copy, unless it was edited locally in the meantime. */
+    private suspend fun push(local: FormAggregate) {
+        val resolved = api.pushSchema(listOf(local.toDomain())).firstOrNull()?.toAggregate(dirty = false)
+        schemaDao.markPushed(local, resolved ?: local.copy(header = local.header.copy(dirty = false)))
     }
 
     /**
@@ -105,31 +98,14 @@ class FormSyncDelegate(
      * local sections/fields — aggregate-level last-write-wins) and retry the push once.
      * @return true when the rebased push succeeded.
      */
-    private suspend fun rebaseAndRetry(header: FormSchemaEntity, local: FormSchema): Boolean = try {
-        val serverVersion = api.getConfigSchema(header.entityType).version
+    private suspend fun rebaseAndRetry(local: FormAggregate): Boolean = try {
+        val rebased = local.copy(header = local.header.copy(version = api.getConfigSchema(local.header.entityType).version))
         // Self-heal the header first: the next cycle pushes a fresh base even if this retry fails.
-        schemaDao.upsert(header.copy(version = serverVersion))
-        val resolved = api.pushSchema(listOf(local.copy(version = serverVersion))).firstOrNull()
-        if (resolved != null) replaceLocal(resolved, dirty = false) else schemaDao.setDirty(header.entityType, false)
+        schemaDao.upsert(rebased.header)
+        push(rebased)
         true
     } catch (re: Exception) {
-        FormLogger.w("FormSyncDelegate", "rebase-retry failed for '${header.entityType}' — will retry next cycle", re)
+        FormLogger.w("FormSyncDelegate", "rebase-retry failed for '${local.header.entityType}' — will retry next cycle", re)
         false
-    }
-
-    /** Replace the local aggregate for one entityType (delete-by-absence) and set its header. */
-    private suspend fun replaceLocal(schema: FormSchema, dirty: Boolean) {
-        sectionDao.deleteByEntityType(schema.entityType)
-        fieldDao.deleteByEntityType(schema.entityType)
-        sectionDao.insertAll(schema.sections.map { it.toEntity(schema.entityType) })
-        fieldDao.insertAll(schema.fields.map { it.toEntity(schema.entityType) })
-        schemaDao.upsert(
-            FormSchemaEntity(
-                entityType = schema.entityType,
-                version = schema.version,
-                dirty = dirty,
-                updatedAt = schema.lastUpdated,
-            )
-        )
     }
 }

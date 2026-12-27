@@ -61,4 +61,13 @@ interface BrandDao {
     suspend fun insertBrands(brands: List<BrandEntity>) {
         insertAll(brands)
     }
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: BrandEntity) {
+        if (brandById(pushed.id) == pushed) markAsSynced(pushed.id)
+    }
 }

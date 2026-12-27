@@ -66,13 +66,7 @@ class NotificationSyncDelegate(
                 try {
                     val payload = batch.map { it.toAppNotification() }
                     api.pushFeedSync(payload)
-                    for (entity in batch) {
-                        if (!entity.active) {
-                            dao.hardDelete(entity.uid)
-                        } else {
-                            dao.upsert(entity.copy(synced = true))
-                        }
-                    }
+                    batch.forEach { dao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     NotificationLogger.w("NotificationSyncDelegate", "Batch push failed", batchError)
@@ -80,7 +74,7 @@ class NotificationSyncDelegate(
                 }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount notification(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

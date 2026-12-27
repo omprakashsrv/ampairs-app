@@ -64,21 +64,15 @@ class OrderSyncDelegate(
             if (unsynced.isEmpty()) return Result.success(0)
 
             // Build full api models (order + items) from the DB, reusing the existing mappers.
-            val apiModels = unsynced.mapNotNull { e ->
-                orderDao.getOrderById(e.id)?.asDomainModel()?.toApiModel()
-            }
-            if (apiModels.isEmpty()) return Result.success(0)
+            val orders = unsynced.mapNotNull { orderDao.getOrderById(it.id) }
+            if (orders.isEmpty()) return Result.success(0)
 
             var synced = 0
             var failed = 0
-            for (batch in apiModels.chunked(100)) {
+            for (batch in orders.chunked(100)) {
                 try {
-                    orderApi.bulkUpdateOrders(batch)
-                    batch.forEach {
-                        orderDao.markAsSynced(it.id)
-                        // The soft-deleted lines have now reached the server — drop them locally.
-                        orderDao.deleteInactiveOrderItems(it.id)
-                    }
+                    orderApi.bulkUpdateOrders(batch.map { it.asDomainModel().toApiModel() })
+                    batch.forEach { orderDao.markPushed(it) }
                     synced += batch.size
                 } catch (e: Exception) {
                     ErrorTracking.captureException(e, "OrderSyncDelegate.pushPending")

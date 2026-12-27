@@ -73,13 +73,7 @@ class CustomerGroupSyncDelegate(
                 customerGroupApi.bulkUpsertGroups(groups)
                     .onSuccess {
                         // Push succeeded — reconcile each row locally.
-                        batch.forEach { entity ->
-                            if (!entity.active) {
-                                customerGroupDao.hardDeleteCustomerGroup(entity.id)
-                            } else {
-                                customerGroupDao.insertCustomerGroup(entity.copy(synced = true))
-                            }
-                        }
+                        batch.forEach { customerGroupDao.markPushed(it) }
                         syncedCount += batch.size
                     }
                     .onFailure { e ->
@@ -88,7 +82,7 @@ class CustomerGroupSyncDelegate(
                     }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount customer group(s) failed to push"))
             } else {
                 Result.success(syncedCount)

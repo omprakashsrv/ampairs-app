@@ -45,17 +45,14 @@ class OfferSyncDelegate(
             for (batch in unsynced.chunked(100)) {
                 try {
                     api.bulkUpdateOffers(batch.map { it.toOffer() })
-                    for (o in batch) {
-                        if (!o.active) offerDao.hardDeleteOffer(o.id)
-                        else offerDao.insertOffer(o.copy(synced = true))
-                    }
+                    batch.forEach { offerDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     PricingLogger.w("OfferSyncDelegate", "Batch push failed", batchError)
                     failedCount += batch.size
                 }
             }
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount offer(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

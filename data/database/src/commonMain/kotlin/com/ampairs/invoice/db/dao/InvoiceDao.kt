@@ -8,6 +8,7 @@ import androidx.room3.Query
 import androidx.room3.Transaction
 import androidx.room3.Update
 import com.ampairs.invoice.db.entity.InvoiceEntity
+import com.ampairs.invoice.db.entity.InvoiceItemEntity
 
 @Dao
 interface InvoiceDao {
@@ -150,5 +151,41 @@ interface InvoiceDao {
     @Transaction
     suspend fun updateInvoices(invoices: List<InvoiceEntity>) {
         insertAll(invoices)
+    }
+
+    /** All lines of an invoice, including soft-deleted ones. */
+    @Query("SELECT * FROM invoiceItemEntity WHERE invoice_id = :invoiceId ORDER BY item_no ASC")
+    suspend fun getInvoiceItemsRaw(invoiceId: String): List<InvoiceItemEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertInvoiceItems(items: List<InvoiceItemEntity>)
+
+    @Query("DELETE FROM invoiceItemEntity WHERE invoice_id = :invoiceId AND active = 0")
+    suspend fun deleteInactiveInvoiceItems(invoiceId: String)
+
+    /**
+     * Save a locally edited invoice with its lines in one step, so a push never sees half of it.
+     * Lines missing from [items] are soft-deleted, so the deletion rides along on the next push.
+     */
+    @Transaction
+    suspend fun saveInvoice(invoice: InvoiceEntity, items: List<InvoiceItemEntity>) {
+        val currentIds = items.mapTo(mutableSetOf()) { it.id }
+        val removed = getInvoiceItemsRaw(invoice.id)
+            .filter { it.id !in currentIds && it.active == 1L }
+            .map { it.copy(active = 0, soft_deleted = 1) }
+        insert(invoice)
+        insertInvoiceItems(items + removed)
+    }
+
+    /**
+     * Settle an invoice after the server accepted it with [pushedItems]: mark it synced and drop its
+     * soft-deleted lines. Does nothing if the invoice or a line was edited while the push was in
+     * flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: InvoiceEntity, pushedItems: List<InvoiceItemEntity>) {
+        if (selectById(pushed.id) != pushed || getInvoiceItemsRaw(pushed.id).toSet() != pushedItems.toSet()) return
+        markAsSynced(pushed.id)
+        deleteInactiveInvoiceItems(pushed.id)
     }
 }

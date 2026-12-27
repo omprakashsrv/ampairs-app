@@ -62,13 +62,7 @@ class CustomerTypeSyncDelegate(
                 customerTypeApi.bulkUpsertTypes(types)
                     .onSuccess {
                         // Push succeeded — reconcile each row locally.
-                        batch.forEach { entity ->
-                            if (!entity.active) {
-                                customerTypeDao.hardDeleteCustomerType(entity.id)
-                            } else {
-                                customerTypeDao.insertCustomerType(entity.copy(synced = true))
-                            }
-                        }
+                        batch.forEach { customerTypeDao.markPushed(it) }
                         syncedCount += batch.size
                     }
                     .onFailure { e ->
@@ -77,7 +71,7 @@ class CustomerTypeSyncDelegate(
                     }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount customer type(s) failed to push"))
             } else {
                 Result.success(syncedCount)

@@ -137,4 +137,18 @@ interface UnitConversionDao {
     suspend fun updateUnitConversions(unitConversions: List<UnitConversionEntity>) {
         insertUnitConversions(unitConversions)
     }
+
+    /**
+     * Mark a product's conversions synced after the server accepted [pushed], its active conversions
+     * at push time. Does nothing if they changed while the push was in flight.
+     */
+    @Transaction
+    suspend fun markPushed(productId: String, pushed: List<UnitConversionEntity>) {
+        val current = getActiveByProductIds(listOf(productId))
+        if (current.mapTo(mutableSetOf()) { it.pushedContent() } == pushed.mapTo(mutableSetOf()) { it.pushedContent() }) {
+            markSyncedByProduct(productId)
+        }
+    }
+
+    private fun UnitConversionEntity.pushedContent() = copy(synced = true, createdAt = null, updatedAt = null)
 }

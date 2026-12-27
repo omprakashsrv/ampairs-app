@@ -33,8 +33,11 @@ interface UnitConversionSync {
      */
     suspend fun productIdsWithUnsyncedConversions(): List<String>
 
-    /** Marks every conversion of [productId] synced after a successful product push. */
-    suspend fun markConversionsSynced(productId: String)
+    /**
+     * Marks every conversion of [productId] synced after the server accepted [pushed], its active
+     * conversions at push time. No-op if they were edited while the push was in flight.
+     */
+    suspend fun markConversionsSynced(productId: String, pushed: List<UnitConversionData>)
 
     /**
      * Replaces the local conversions for [productId] with the server set (stored synced), unless the
