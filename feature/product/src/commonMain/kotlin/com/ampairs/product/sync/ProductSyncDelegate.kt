@@ -2,7 +2,6 @@ package com.ampairs.product.sync
 
 import com.ampairs.common.di.WorkspaceScope
 import com.ampairs.product.api.model.ProductApiModel
-import com.ampairs.product.api.model.UnitApiModel
 import com.ampairs.product.api.model.UnitConversionApiModel
 import com.ampairs.product.data.api.ProductApi
 import com.ampairs.product.db.dao.ProductDao
@@ -17,7 +16,6 @@ import com.ampairs.sync.SyncResult
 import com.ampairs.sync.db.SyncStateDao
 import com.ampairs.unit.data.repository.UnitConversionData
 import com.ampairs.unit.data.repository.UnitConversionSync
-import com.ampairs.unit.data.repository.UnitLookup
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
 
@@ -34,17 +32,16 @@ class ProductSyncDelegate(
     private val productDao: ProductDao,
     private val syncStateDao: SyncStateDao,
     // Product-scoped unit conversions ride the product /sync feed — this bridge (impl in feature/unit)
-    // reads them for push and writes server copies back on pull; UnitLookup resolves the nested unit
-    // objects the conversion DTO requires.
+    // reads them for push and writes server copies back on pull.
     private val unitConversionSync: UnitConversionSync,
-    private val unitLookup: UnitLookup,
 ) : SyncDelegate {
 
     override val entity: SyncEntity = SyncEntity.PRODUCT
 
     // PRODUCT_CATALOG (groups/brands/categories/sub-categories) must be on the server before
-    // products can be inserted due to FK constraints.
-    override val pushDependencies: List<SyncEntity> = listOf(SyncEntity.PRODUCT_CATALOG)
+    // products can be inserted due to FK constraints; UNIT because the server rejects a conversion
+    // between units it does not know.
+    override val pushDependencies: List<SyncEntity> = listOf(SyncEntity.PRODUCT_CATALOG, SyncEntity.UNIT)
 
     // For pulls, products reference catalog, unit and tax — pull those first so a product's
     // unit/tax/category references resolve locally.
@@ -109,22 +106,9 @@ class ProductSyncDelegate(
         pushed
     }
 
-    /**
-     * Enriches a freshly-mapped [ProductApiModel] (whose `unitConversions` is empty) with this
-     * product's active conversions, resolving the nested base/derived unit objects the DTO requires.
-     * Conversions whose units can't be resolved locally are dropped (can't form a valid payload).
-     */
-    private suspend fun List<ProductApiModel>.withConversions(
-        byProduct: Map<String, List<UnitConversionData>>,
-    ): List<ProductApiModel> {
-        if (byProduct.isEmpty()) return this
-        val unitIds = byProduct.values.flatten().flatMapTo(mutableSetOf()) { listOf(it.baseUnitId, it.derivedUnitId) }
-        val units = unitIds.associateWith { id -> unitLookup.getUnitById(id)?.toUnitApiModel() }
-        return map { model ->
-            val convs = byProduct[model.id].orEmpty().mapNotNull { it.toApiModel(units) }
-            if (convs.isEmpty()) model else model.copy(unitConversions = convs)
-        }
-    }
+    /** Adds the active conversions, which the product row itself does not hold. */
+    private fun List<ProductApiModel>.withConversions(byProduct: Map<String, List<UnitConversionData>>) =
+        map { model -> model.copy(unitConversions = byProduct[model.id].orEmpty().map { it.toApiModel() }) }
 
     private suspend fun pull(): Result<Int> = runCatching {
         // Incremental: only pull rows updated since the last successful pull checkpoint.
@@ -152,7 +136,7 @@ class ProductSyncDelegate(
             // Mirror each product's conversions locally (local-unsynced conversions win; DELETED → cleared).
             batch.forEach { model ->
                 val deleted = model.status?.equals("DELETED", ignoreCase = true) == true
-                val convs = if (deleted) emptyList() else model.unitConversions.map { it.toConversionData(model.id) }
+                val convs = if (deleted) emptyList() else model.unitConversions.map { it.toConversionData() }
                 unitConversionSync.replaceConversionsFromServer(model.id, convs)
             }
             val batchMaxTime = batch.mapNotNull { it.updatedAt?.takeIf { ts -> ts.isNotBlank() } }.maxOrNull() ?: ""
@@ -174,9 +158,16 @@ class ProductSyncDelegate(
     private suspend fun reconcileWithLocal(entities: List<ProductEntity>): List<ProductEntity> {
         if (entities.isEmpty()) return entities
         val existing = productDao.productsByIds(entities.map { it.id }).associateBy { it.id }
-        return entities.filter { e ->
-            val local = existing[e.id]
-            local == null || local.synced != 0
+        return entities.mapNotNull { e ->
+            val local = existing[e.id] ?: return@mapNotNull e
+            if (local.synced == 0) return@mapNotNull null
+            // The server has no such fields, so the values set on this device must survive the pull.
+            e.copy(
+                low_stock_alert = local.low_stock_alert,
+                product_type = local.product_type,
+                service_type = local.service_type,
+                has_variants = local.has_variants,
+            )
         }
     }
 
@@ -189,7 +180,7 @@ class ProductSyncDelegate(
                 } else if (productDao.productById(model.id)?.synced != 0) {
                     productDao.deleteById(model.id)
                 }
-                val convs = if (deleted) emptyList() else model.unitConversions.map { it.toConversionData(model.id) }
+                val convs = if (deleted) emptyList() else model.unitConversions.map { it.toConversionData() }
                 unitConversionSync.replaceConversionsFromServer(model.id, convs)
                 ProductLogger.i("ProductSyncDelegate", "✅ Refreshed product from server: $productId")
             }
@@ -201,39 +192,20 @@ class ProductSyncDelegate(
 
 // --- Conversion ↔ DTO mapping ----------------------------------------------------------------
 
-/** unit-api Unit → the product DTO's nested unit object. */
-private fun com.ampairs.unit.domain.model.Unit.toUnitApiModel(): UnitApiModel = UnitApiModel(
-    id = uid,
-    refId = refId,
-    name = name,
-    shortName = shortName,
-    decimalPlaces = decimalPlaces,
+private fun UnitConversionData.toApiModel() = UnitConversionApiModel(
+    uid = uid,
+    entityId = productId,
+    baseUnitId = baseUnitId,
+    derivedUnitId = derivedUnitId,
+    multiplier = multiplier,
     active = active,
-    softDeleted = false,
 )
 
-/** [UnitConversionData] → push DTO; null when either nested unit couldn't be resolved locally. */
-private fun UnitConversionData.toApiModel(units: Map<String, UnitApiModel?>): UnitConversionApiModel? {
-    val base = units[baseUnitId] ?: return null
-    val derived = units[derivedUnitId] ?: return null
-    return UnitConversionApiModel(
-        id = uid,
-        productId = productId,
-        baseUnit = base,
-        derivedUnit = derived,
-        multiplier = multiplier,
-        active = active,
-        softDeleted = !active,
-    )
-}
-
-/** Pull DTO → [UnitConversionData] (falls back to [fallbackProductId] when the DTO omits it). */
-private fun UnitConversionApiModel.toConversionData(fallbackProductId: String): UnitConversionData =
-    UnitConversionData(
-        uid = id,
-        productId = productId.ifBlank { fallbackProductId },
-        baseUnitId = baseUnit.id,
-        derivedUnitId = derivedUnit.id,
-        multiplier = multiplier,
-        active = active && !softDeleted,
-    )
+private fun UnitConversionApiModel.toConversionData() = UnitConversionData(
+    uid = uid,
+    productId = entityId,
+    baseUnitId = baseUnitId,
+    derivedUnitId = derivedUnitId,
+    multiplier = multiplier,
+    active = active,
+)

@@ -16,6 +16,7 @@ import com.ampairs.file.db.entity.FileEntity
 import com.ampairs.file.manager.FileManager
 import com.ampairs.file.sync.FileSyncDelegate
 import com.ampairs.product.api.model.ProductApiModel
+import com.ampairs.product.api.model.UnitConversionApiModel
 import com.ampairs.product.domain.asDatabaseModel
 import com.ampairs.product.sync.ProductSyncDelegate
 import com.ampairs.sequence.data.api.SequenceApi
@@ -64,7 +65,7 @@ class SyncDelegateDetailsTest {
     private val products = FakeServer<ProductApiModel>()
     private val productApi = FakeProductApi(products)
     private val units = UnitRepository(db.unitDao(), db.unitConversionDao(), db.syncStateDao())
-    private val productDelegate = ProductSyncDelegate(productApi, db.productDao(), db.syncStateDao(), units, units)
+    private val productDelegate = ProductSyncDelegate(productApi, db.productDao(), db.syncStateDao(), units)
 
     private suspend fun saveProductWithConversion() {
         listOf("BOX", "PCS").forEach { db.unitDao().insertUnit(MeasureUnit(uid = it, name = it).toEntity()) }
@@ -98,6 +99,18 @@ class SyncDelegateDetailsTest {
         productDelegate.pushPendingToServer()
         assertEquals(listOf(10.0, 12.0), productApi.payloads.map { it.unitConversions.single().multiplier })
         assertEquals(0, db.unitConversionDao().unsyncedCountForProduct("P"))
+    }
+
+    @Test
+    fun `a pulled product brings its conversions and keeps what only this device knows`() = runBlocking {
+        db.productDao().insert(listOf(productApiModel(TestRow("P"))).asDatabaseModel().single().copy(synced = 1, low_stock_alert = 5.0))
+        val conversion = UnitConversionApiModel(uid = "C", entityId = "P", baseUnitId = "BOX", derivedUnitId = "PCS", multiplier = 12.0)
+        products.pages = listOf(listOf(productApiModel(TestRow("P")).copy(description = "Long grain", unitConversions = listOf(conversion))))
+
+        assertIs<SyncResult.Success>(productDelegate.pullFromServer())
+
+        assertEquals("Long grain" to 5.0, db.productDao().productById("P")?.let { it.description to it.low_stock_alert })
+        assertEquals(12.0, db.unitConversionDao().getUnitConversion("P", "BOX", "PCS")?.multiplier)
     }
 
     @Test

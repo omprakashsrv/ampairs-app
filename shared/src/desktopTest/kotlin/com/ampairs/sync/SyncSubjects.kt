@@ -280,7 +280,7 @@ val syncSubjects: List<SubjectFactory> = listOf(
         val units = UnitRepository(db.unitDao(), db.unitConversionDao(), db.syncStateDao())
         SyncSubject(
             SyncEntity.PRODUCT, server,
-            ProductSyncDelegate(FakeProductApi(server), dao, db.syncStateDao(), units, units),
+            ProductSyncDelegate(FakeProductApi(server), dao, db.syncStateDao(), units),
             toWire = ::productApiModel,
             save = { row, synced ->
                 val deleted = if (row.status == "DELETED") 1 else 0
