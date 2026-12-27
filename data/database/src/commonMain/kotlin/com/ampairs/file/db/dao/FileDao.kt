@@ -37,7 +37,8 @@ interface FileDao {
     @Query("UPDATE file_items SET uploadStatus = :status WHERE uid = :uid")
     suspend fun updateUploadStatus(uid: String, status: String)
 
-    @Query("UPDATE file_items SET imageUrl = :imageUrl, thumbnailUrl = :thumbnailUrl, uploadStatus = 'COMPLETED', synced = 1 WHERE uid = :uid")
+    /** A file deleted while it was uploading stays unsynced, so the delete is still pushed. */
+    @Query("UPDATE file_items SET imageUrl = :imageUrl, thumbnailUrl = :thumbnailUrl, uploadStatus = 'COMPLETED', synced = CASE WHEN softDeleted = 1 THEN 0 ELSE 1 END WHERE uid = :uid")
     suspend fun markUploaded(uid: String, imageUrl: String, thumbnailUrl: String)
 
     @Query("UPDATE file_items SET synced = 1 WHERE uid = :uid")

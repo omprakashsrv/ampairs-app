@@ -104,12 +104,13 @@ data class BusinessPayload(
     @EncodeDefault @SerialName("operating_days") val operatingDays: List<String> = emptyList(),
     @EncodeDefault val active: Boolean = true,
     @SerialName("custom_attributes")
-    val customAttributes: Map<String, String>? = null
+    val customAttributes: Map<String, String>? = null,
+    /** JSON names of the fields to empty; an update leaves a merely missing field as it was. */
+    @SerialName("clear_fields")
+    val clearFields: List<String> = emptyList(),
 )
 
-/**
- * Convert domain model to payload for create/update operations.
- */
+/** The whole profile as an update: every empty optional field is listed as cleared. */
 fun Business.toPayload(): BusinessPayload = BusinessPayload(
     name = name,
     businessType = businessType,
@@ -135,5 +136,23 @@ fun Business.toPayload(): BusinessPayload = BusinessPayload(
     closingHours = closingHours,
     operatingDays = operatingDays,
     active = active,
-    customAttributes = customAttributes
+    customAttributes = customAttributes,
+    clearFields = listOf(
+        "description" to description,
+        "owner_name" to ownerName,
+        "address_line1" to addressLine1,
+        "address_line2" to addressLine2,
+        "city" to city,
+        "state" to state,
+        "postal_code" to postalCode,
+        "country" to country,
+        "latitude" to latitude,
+        "longitude" to longitude,
+        "phone" to phone,
+        "email" to email,
+        "website" to website,
+        "custom_attributes" to customAttributes,
+        "opening_hours" to openingHours,
+        "closing_hours" to closingHours,
+    ).filter { (_, value) -> value == null }.map { (name, _) -> name },
 )

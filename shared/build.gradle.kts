@@ -218,6 +218,11 @@ kotlin {
                 implementation(project(":tally"))
             }
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
+            }
+        }
 
         val iosArm64Main by getting
         val iosSimulatorArm64Main by getting
@@ -251,3 +256,14 @@ tasks.withType<com.google.devtools.ksp.gradle.KspAATask>().configureEach {
     dependsOn(tasks.matching { it.name.startsWith("generateExpectResourceCollectorsFor") })
 }
 
+tasks.withType<Test>().configureEach {
+    // docs/sync-contract-test.md
+    if (providers.gradleProperty("updateSyncDifferences").isPresent) systemProperty("updateSyncDifferences", "true")
+    // docs/architecture-rules.md
+    if (providers.gradleProperty("updateArchRules").isPresent) systemProperty("updateArchRules", "true")
+    // ArchitectureRulesTest reads the source of every module, so a change in any of them must run it again.
+    inputs.files(fileTree(rootDir) {
+        include("**/src/**/*.kt", "**/build.gradle.kts")
+        exclude("**/build", "**/.*", "**/kotlin-disabled", "**/node_modules", "**/Pods")
+    }).withPropertyName("allSources").withPathSensitivity(PathSensitivity.RELATIVE)
+}

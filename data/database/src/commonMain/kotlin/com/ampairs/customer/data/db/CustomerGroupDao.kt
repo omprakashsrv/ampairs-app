@@ -51,4 +51,14 @@ interface CustomerGroupDao {
 
     @Query("SELECT COUNT(*) FROM customer_groups WHERE synced = 0")
     fun observeUnsyncedCount(): Flow<Int>
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: CustomerGroupEntity) {
+        if (getCustomerGroupById(pushed.id) != pushed) return
+        if (pushed.active) insertCustomerGroup(pushed.copy(synced = true)) else hardDeleteCustomerGroup(pushed.id)
+    }
 }

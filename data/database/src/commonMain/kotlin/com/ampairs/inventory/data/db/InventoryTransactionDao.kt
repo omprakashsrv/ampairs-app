@@ -67,4 +67,13 @@ interface InventoryTransactionDao {
 
     @Query("DELETE FROM inventory_transactions")
     suspend fun clearAll()
+
+    /**
+     * Settle a row after the server accepted [pushed]: store the server-resolved row ([resolved]: running balance, number).
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: InventoryTransactionEntity, resolved: InventoryTransactionEntity) {
+        if (getMovementById(pushed.id) == pushed) insertMovement(resolved.copy(synced = true))
+    }
 }

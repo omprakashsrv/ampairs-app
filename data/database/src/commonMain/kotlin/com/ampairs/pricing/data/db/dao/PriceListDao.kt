@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import com.ampairs.pricing.data.db.entity.PriceListEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -33,4 +34,14 @@ interface PriceListDao {
 
     @Query("DELETE FROM price_lists")
     suspend fun clearAll()
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: PriceListEntity) {
+        if (getPriceListById(pushed.id) != pushed) return
+        if (pushed.active) insertPriceList(pushed.copy(synced = true)) else hardDeletePriceList(pushed.id)
+    }
 }

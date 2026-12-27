@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import com.ampairs.sequence.data.db.entity.SequenceAllocationEntity
 
 @Dao
@@ -33,4 +34,14 @@ interface SequenceAllocationDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllocations(allocations: List<SequenceAllocationEntity>)
+
+    /**
+     * Settle an allocation after its progress report was accepted, taking the server's [status].
+     * Does nothing if a number was issued while the report was in flight — that progress stays unsynced.
+     */
+    @Transaction
+    suspend fun markReported(reported: SequenceAllocationEntity, status: String) {
+        if (getByUid(reported.uid) != reported) return
+        insertAllocation(reported.copy(status = status, synced = true))
+    }
 }

@@ -54,12 +54,19 @@ class FileSyncDelegate(
         val deletes = dao.getPendingDeletes()
         var syncedCount = 0
         var failedCount = 0
+        // Requests the server did not accept. Kept apart from files that can't be read locally: those
+        // never succeed, so they must not keep the whole entity failing once everything else is sent.
+        var rejectedCount = 0
 
         // Push pending deletes first.
         deletes.forEach { entity ->
             api.deleteImage(entity.uid).fold(
                 onSuccess = { dao.markSynced(entity.uid); syncedCount++ },
-                onFailure = { FileLogger.w(TAG, "Delete failed for ${entity.uid}", it) },
+                onFailure = {
+                    FileLogger.w(TAG, "Delete failed for ${entity.uid}", it)
+                    // No URL = it never reached the server, which may have nothing to delete.
+                    if (entity.imageUrl.isNotBlank()) rejectedCount++
+                },
             )
         }
 
@@ -95,14 +102,15 @@ class FileSyncDelegate(
                 },
                 onFailure = { e ->
                     FileLogger.e(TAG, "Upload failed for ${entity.uid}", e)
+                    rejectedCount++
                     dao.updateUploadStatus(entity.uid, FileUploadStatus.FAILED.name)
                     failedCount++
                 },
             )
         }
 
-        if (syncedCount == 0 && failedCount > 0) {
-            error("All $failedCount file uploads failed — will retry on reconnect")
+        if (rejectedCount > 0 || (syncedCount == 0 && failedCount > 0)) {
+            error("${maxOf(rejectedCount, failedCount)} file change(s) failed to push — will retry on reconnect")
         }
         syncedCount
     }

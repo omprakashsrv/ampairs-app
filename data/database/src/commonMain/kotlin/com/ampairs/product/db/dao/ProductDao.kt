@@ -177,4 +177,14 @@ interface ProductDao {
     suspend fun updateProducts(products: List<ProductEntity>) {
         insertAll(products)
     }
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: ProductEntity) {
+        if (productById(pushed.id) != pushed) return
+        if (pushed.soft_deleted != 1) insert(pushed.copy(synced = 1)) else deleteById(pushed.id)
+    }
 }

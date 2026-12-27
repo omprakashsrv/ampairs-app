@@ -49,15 +49,13 @@ class AdjustmentSyncDelegate(
         for (batch in unsynced.chunked(100)) {
             try {
                 api.pushAdjustments(batch.map { it.toApi() })
-                batch.forEach { a ->
-                    if (a.active == 1L) adjustmentDao.markSynced(a.uid) else adjustmentDao.deleteByUid(a.uid)
-                }
+                batch.forEach { adjustmentDao.markPushed(it) }
                 synced += batch.size
             } catch (e: Exception) {
                 failed += batch.size
             }
         }
-        if (synced == 0 && failed > 0) {
+        if (failed > 0) {
             Result.failure(Exception("$failed adjustment(s) failed to push — will retry on reconnect"))
         } else {
             Result.success(synced)

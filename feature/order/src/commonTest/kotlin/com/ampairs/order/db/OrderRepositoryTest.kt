@@ -10,7 +10,6 @@ import com.ampairs.customer.domain.CustomerListItem
 import com.ampairs.order.api.OrderApi
 import com.ampairs.order.api.model.OrderApiModel
 import com.ampairs.order.db.dao.OrderDao
-import com.ampairs.order.db.dao.OrderItemDao
 import com.ampairs.order.db.entity.OrderEntity
 import com.ampairs.order.db.entity.OrderItemEntity
 import com.ampairs.order.db.model.OrderModel
@@ -111,7 +110,6 @@ class OrderRepositoryTest {
 
     private fun repo(
         orderDao: FakeOrderDao = FakeOrderDao(),
-        orderItemDao: FakeOrderItemDao = FakeOrderItemDao(),
         sync: RecordingSyncStateDao = RecordingSyncStateDao(),
         sequence: SequenceNumberProvider = providerWithBlock(),
         api: OrderApi = ThrowingOrderApi(),
@@ -119,7 +117,6 @@ class OrderRepositoryTest {
         customers: CustomerDataService = FakeCustomerDataService(),
     ) = OrderRepository(
         orderDao = orderDao,
-        orderItemDao = orderItemDao,
         productDataService = products,
         customerDataService = customers,
         orderApi = api,
@@ -170,16 +167,15 @@ class OrderRepositoryTest {
     @Test
     fun `saveOrder persists order and items as unsynced and flags pending push`() = runTest {
         val orderDao = FakeOrderDao()
-        val itemDao = FakeOrderItemDao()
         val sync = RecordingSyncStateDao()
-        val repository = repo(orderDao, itemDao, sync)
+        val repository = repo(orderDao, sync)
 
         repository.saveOrder(orderEntity(number = "ORD-0001"), listOf(item()))
 
         val stored = orderDao.selectById("ORD1")
         assertEquals("ORD-0001", stored?.order_number)
         assertEquals(0L, stored?.synced, "a freshly written order must be unsynced so the push picks it up")
-        assertEquals(listOf(item()), itemDao.getOrderItems("ORD1"))
+        assertEquals(listOf(item()), orderDao.items["ORD1"])
         assertEquals(listOf(SyncEntity.ORDER), sync.pendingPushes)
     }
 
@@ -361,7 +357,9 @@ private class FakeOrderDao : OrderDao {
         rows[id]?.let { OrderModel(order = it, orderItems = items[id] ?: emptyList()) }
     override suspend fun insert(order: OrderEntity) { rows[order.id] = order }
     override suspend fun insertAll(orders: List<OrderEntity>) { orders.forEach { rows[it.id] = it } }
-    override suspend fun insertOrderItems(orders: List<OrderItemEntity>) {}
+    override suspend fun insertOrderItems(orders: List<OrderItemEntity>) {
+        orders.forEach { item -> items[item.order_id] = items[item.order_id].orEmpty().filter { it.id != item.id } + item }
+    }
     override suspend fun maxOrderSequence(): Long? = maxOrderSeq
 
     override suspend fun selectAll(): List<OrderEntity> = rows.values.filter { it.active == 1L }
@@ -396,46 +394,6 @@ private class FakeOrderDao : OrderDao {
         invoicedOnly: Int,
         unsyncedOnly: Int,
     ): PagingSource<Int, OrderEntity> = throw NotImplementedError()
-}
-
-/** In-memory [OrderItemDao]; the repository writes via insertAll and reads via getOrderItems. */
-private class FakeOrderItemDao : OrderItemDao {
-    private val rows = mutableMapOf<String, OrderItemEntity>()
-
-    override suspend fun insertAll(orderItems: List<OrderItemEntity>) { orderItems.forEach { rows[it.id] = it } }
-    override suspend fun getOrderItems(orderId: String): List<OrderItemEntity> =
-        rows.values.filter { it.order_id == orderId && it.active == 1 }.sortedBy { it.item_no }
-    override suspend fun getAllOrderItemsRaw(orderId: String): List<OrderItemEntity> =
-        rows.values.filter { it.order_id == orderId }.sortedBy { it.item_no }
-
-    override suspend fun selectById(id: String): OrderItemEntity? = rows[id]
-    override suspend fun selectAll(): List<OrderItemEntity> = rows.values.toList()
-    override suspend fun getItemsByProduct(productId: String): List<OrderItemEntity> = emptyList()
-    override suspend fun getItemsByOrderIds(orderIds: List<String>): List<OrderItemEntity> = emptyList()
-    override suspend fun getItemsByDescription(searchText: String): List<OrderItemEntity> = emptyList()
-    override suspend fun countItemsByOrder(orderId: String): Int = 0
-    override suspend fun countItemsByProduct(productId: String): Int = 0
-    override suspend fun countAllItems(): Int = rows.size
-    override suspend fun getTotalQuantityByOrder(orderId: String): Double? = null
-    override suspend fun getTotalCostByOrder(orderId: String): Double? = null
-    override suspend fun getTotalTaxByOrder(orderId: String): Double? = null
-    override suspend fun getTotalQuantityByProduct(productId: String): Double? = null
-    override suspend fun getMaxItemNumberByOrder(orderId: String): Long? = null
-    override suspend fun getDistinctTaxCodes(): List<String> = emptyList()
-    override suspend fun getOrderItemsPaginated(orderId: String, limit: Long, offset: Long): List<OrderItemEntity> = emptyList()
-    override suspend fun insert(orderItem: OrderItemEntity) { rows[orderItem.id] = orderItem }
-    override suspend fun update(orderItem: OrderItemEntity) { rows[orderItem.id] = orderItem }
-    override suspend fun updateQuantityAndCost(id: String, quantity: Double, totalCost: Double) {}
-    override suspend fun softDelete(id: String) {}
-    override suspend fun softDeleteByOrderId(orderId: String) {}
-    override suspend fun deleteById(id: String) { rows.remove(id) }
-    override suspend fun deleteByOrderId(orderId: String) {
-        rows.values.filter { it.order_id == orderId }.forEach { rows.remove(it.id) }
-    }
-    override suspend fun deleteAll() { rows.clear() }
-    override fun getOrderItemsPagingSource(orderId: String): PagingSource<Int, OrderItemEntity> = throw NotImplementedError()
-    override fun getItemsByProductPagingSource(productId: String): PagingSource<Int, OrderItemEntity> = throw NotImplementedError()
-    override fun getAllItemsPagingSource(): PagingSource<Int, OrderItemEntity> = throw NotImplementedError()
 }
 
 /** [SyncStateDao] recording markPendingPush calls. */

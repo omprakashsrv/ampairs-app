@@ -54,17 +54,14 @@ class PriceListItemSyncDelegate(
             for (batch in unsynced.chunked(100)) {
                 try {
                     api.bulkUpdatePriceListItems(batch.map { it.toPriceListItem().toPush() })
-                    for (item in batch) {
-                        if (!item.active) itemDao.hardDeleteItem(item.id)
-                        else itemDao.insertItem(item.copy(synced = true))
-                    }
+                    batch.forEach { itemDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     PricingLogger.w("PriceListItemSyncDelegate", "Batch push failed", batchError)
                     failedCount += batch.size
                 }
             }
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount price-list item(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

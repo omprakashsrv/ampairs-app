@@ -2,9 +2,11 @@ package com.ampairs.order.api.model
 
 import com.ampairs.common.model.DateTimeAdapter
 import com.ampairs.order.db.entity.OrderEntity
+import com.ampairs.order.db.model.OrderModel
 import com.ampairs.order.domain.Address
 import com.ampairs.order.domain.Discount
 import com.ampairs.order.domain.Order
+import com.ampairs.order.domain.asDomainModel
 import com.ampairs.order.domain.OrderStatus
 import com.ampairs.order.domain.toApiModel
 import kotlinx.serialization.SerialName
@@ -44,6 +46,8 @@ data class OrderApiModel(
     @SerialName("discount") var discount: List<Discount>? = null,
     @SerialName("order_items") var orderItems: List<OrderItemApiModel> = arrayListOf(),
     @SerialName("tax_infos") val taxInfoApiModels: List<TaxInfoApiModel>? = null,
+    @SerialName("price_mode") val priceMode: String = "TAX_EXCLUSIVE",
+    @SerialName("overall_discount_mode") val overallDiscountMode: String = "POST_TAX_REDUCTION",
 )
 
 @OptIn(ExperimentalTime::class)
@@ -75,6 +79,10 @@ fun Order.toApiModel(): OrderApiModel {
         invoiceRefId = this.invoiceRefId
     )
 }
+
+/** The saved order as the server expects it; [Order] itself does not carry the two pricing modes. */
+fun OrderModel.toApiModel(): OrderApiModel = asDomainModel().toApiModel()
+    .copy(priceMode = order.price_mode, overallDiscountMode = order.overall_discount_mode)
 
 fun OrderApiModel.toOrderDatabaseModel(): OrderEntity {
     return OrderEntity(
@@ -108,6 +116,8 @@ fun OrderApiModel.toOrderDatabaseModel(): OrderEntity {
         synced = 1,
         created_by = this.created_by,
         updated_by = this.updated_by,
-        discount = this.discount?.let { Json.encodeToString(this.discount) }
+        discount = this.discount?.let { Json.encodeToString(this.discount) },
+        price_mode = this.priceMode,
+        overall_discount_mode = this.overallDiscountMode,
     )
 }

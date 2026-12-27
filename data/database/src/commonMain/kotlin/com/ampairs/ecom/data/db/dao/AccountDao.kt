@@ -36,6 +36,20 @@ interface AddressDao {
      */
     @Query("DELETE FROM customer_address WHERE synced = 1 AND uid NOT IN (:keepUids)")
     suspend fun deleteSyncedNotIn(keepUids: List<String>)
+
+    /**
+     * Settle an address after the server accepted [pushed]: mark it synced, or drop it if it was
+     * soft-deleted. If it was edited while the push was in flight the edit stays unsynced. Either way
+     * the row moves to [serverUid], which differs from its own uid only for legacy addresses.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: CustomerAddressEntity, serverUid: String = pushed.uid) {
+        val current = byId(pushed.uid) ?: return
+        val edited = current != pushed
+        if (serverUid != pushed.uid || (!edited && pushed.active == 0)) hardDelete(pushed.uid)
+        if (edited) upsert(current.copy(uid = serverUid))
+        else if (pushed.active != 0) upsert(pushed.copy(uid = serverUid, synced = 1))
+    }
 }
 
 @Dao

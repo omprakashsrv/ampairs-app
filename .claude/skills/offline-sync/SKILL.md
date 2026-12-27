@@ -245,9 +245,31 @@ if (result.productsSynced > 0)       centralSyncService.markPendingPush(SyncEnti
 The `pushPending()` method **inside the delegate**:
 1. Reads all rows with `synced = false` from the DAO (active upserts AND soft-deleted rows)
 2. Bulk-upserts the whole set to `POST v1/{resource}/sync` in batches of 100 — deletions ride along **in-band** as soft-deleted rows (`active = false` / `status = DELETED`). No per-row DELETE call.
-3. On success: marks active rows `synced = true`; **hard-deletes the `active = false` rows locally** (they're now confirmed on the server)
-5. Never generates UIDs — expects them pre-set (UID generation is ViewModel responsibility)
-6. Returns `Result.failure()` when there were items to push but none succeeded (see Rule 2 below)
+3. On success: settles each row with `dao.markPushed(row)`, passing the **exact row that was read in
+   step 1** (see below). Never write that snapshot back with `copy(synced = true)` and never hard-delete
+   by id alone
+4. Never generates UIDs — expects them pre-set (UID generation is ViewModel responsibility)
+5. Returns `Result.failure()` when any batch failed (see Rule 2 below)
+
+### `markPushed` — an edit made during the push must survive
+
+The user can save a row while its push is on the network. The DAO therefore compares before settling,
+in one transaction:
+
+```kotlin
+@Transaction
+suspend fun markPushed(pushed: MyEntity) {
+    if (getById(pushed.id) != pushed) return            // edited meanwhile → stays unsynced
+    if (pushed.active) insert(pushed.copy(synced = true)) else hardDelete(pushed.id)
+}
+```
+
+- `getById` must also return soft-deleted rows, or a pushed delete is never dropped.
+- Documents with lines (order, invoice, purchase, form) compare the lines too, and save header + lines
+  in one DAO transaction so a push never reads half an edit.
+- `MarkPushedTest` in `:data:database` covers every DAO with a `markPushed(row)` automatically.
+- `SyncDelegateContractTest` in `:shared` (`desktopTest`) runs the push/pull rules on this page against each
+  delegate. Add a new entity to `syncSubjects` there; a test fails until you do.
 
 ## Delegate Pull Pattern
 
@@ -291,7 +313,7 @@ return Result.success(entity)
 
 ---
 
-### Rule 2 — `pushPendingToServer()` must return `Result.failure()` when all items fail
+### Rule 2 — `pushPendingToServer()` must return `Result.failure()` when ANY item fails
 
 **Wrong** — returns success with count=0 even when every upload failed. CentralSyncService logs "sync success", ViewModel shows green, user has no idea uploads failed:
 ```kotlin
@@ -299,29 +321,22 @@ return Result.success(entity)
 Result.success(syncedCount)  // ❌ syncedCount = 0 but items are FAILED — caller sees false green
 ```
 
-**Correct** — return failure when there were items to push but none succeeded:
+**Correct** — return failure when anything the server should have accepted was not:
 ```kotlin
-if (syncedCount == 0 && entitiesToUpdate.any { it.uploadStatus == STATUS_FAILED }) {
-    Result.failure(Exception("Failed to upload pending items — will retry on reconnect"))
+if (failedCount > 0) {
+    Result.failure(Exception("$failedCount item(s) failed to push — will retry on reconnect"))
 } else {
     Result.success(syncedCount)
 }
 ```
 
-**Why:** `SyncResult.Success(0)` tells CentralSyncService everything is fine. The delegate's `.fold(onSuccess = SyncResult.Success, onFailure = SyncResult.Failure)` chain only propagates failure if the repository returns `Result.failure()`. Partial success (some uploaded, some failed) is OK to report as success — the FAILED rows will retry next push cycle.
+**Why:** `SyncResult.Success` tells `CentralSyncService` that everything is on the server. It clears
+the pending flag, so the failed rows wait for the next unrelated write, and it releases dependents: an
+invoice is then pushed before the customer or order it references and the backend rejects it. Rows that
+did sync stay `synced = 1` either way.
 
-> **Exception — entities that other entities declare as a `pushDependencies`:** partial success is
-> **not** OK there. `CentralSyncService.executePush` only defers a dependent (e.g. INVOICE) when the
-> dependency's (ORDER's) push signals `SyncResult.Failure` — it has no visibility into "3 of 4 rows
-> synced". If ORDER's `pushPending()` reports `Result.success` after a partial multi-batch failure
-> (`synced > 0 && failed > 0`), CentralSyncService clears ORDER's pending state and lets INVOICE push
-> in the *same cycle* — including any invoice referencing one of the still-unsynced orders, which the
-> backend rejects with a `fk_invoice_order_ref` (409) violation. Live bug: `OrderSyncDelegate`/
-> `InvoiceSyncDelegate` used `if (synced == 0 && failed > 0)`; fixed to `if (failed > 0)` so ANY failed
-> batch reports failure — the successfully-synced rows are still durably marked `synced=1` in Room
-> either way (that part doesn't roll back), this only changes the *signal* CentralSyncService acts on.
-> Rule of thumb: leaf entities (no dependents) → total-failure-only reporting is fine; entities with
-> dependents → any-failure reporting is required.
+**Exception — files:** a file that can't be read locally never succeeds, so it only fails the push when
+nothing else was sent; requests the server refused always do.
 
 ---
 
@@ -346,7 +361,8 @@ withTimeout(130_000L) {
 ### Checklist — add to every new push repository method
 
 - [ ] `saveLocally()` returns `Result.failure(e)` immediately if local file/cache write fails — no DB insert
-- [ ] `pushPendingToServer()` returns `Result.failure()` when `syncedCount == 0` AND any entity ended up FAILED
+- [ ] `pushPendingToServer()` returns `Result.failure()` when any batch failed
+- [ ] Pushed rows are settled with `dao.markPushed(snapshot)`, never re-inserted or deleted by id
 - [ ] Upload API calls use `postMultiPart(..., requestTimeoutMillis = 120_000L)` and `withTimeout(130_000L)` in the repo
 - [ ] Items with no local file during push are marked FAILED (not skipped silently) — these indicate a bug in `saveLocally()`
 
@@ -398,26 +414,15 @@ available-for-import (customer group/type), or the file repo's entity-scoped
 
 ## Reactive Observation of SyncStateEntity
 
-`CentralSyncService.start()` observes `SyncStateDao.observeAll()` filtered to PENDING states:
-
-```kotlin
-syncDao.observeAll()
-    .map { rows -> rows.filter { it.statusName == PENDING_PUSH || it.statusName == PENDING_PULL } }
-    .distinctUntilChanged()
-    .collect { pendingRows ->
-        pendingRows.forEach { row ->
-            when (row.statusName) {
-                PENDING_PUSH -> emit(TriggerPush(row.entityName))
-                PENDING_PULL -> emit(TriggerPull(row.entityName))
-            }
-        }
-    }
-```
-
-This means:
-- **App restart**: persisted PENDING_PUSH states are immediately observed and re-triggered (no need for WebSocket to reconnect first)
-- **Any DB write that sets PENDING_PUSH** — whether via `markPendingPush` or anything else — automatically fires the sync
-- **`.distinctUntilChanged()` is required** — `executePush`/`executePull` write PENDING_PUSH/PENDING_PULL to the DB inside the mutex (for process-death safety). Without deduplication, each write re-triggers the observer, queuing another execution in an infinite loop. Failed syncs retry via `processPendingStates()` on reconnect — not via the reactive observer.
+`CentralSyncService.start()` observes `SyncStateDao.observeAll()` and triggers one push per push
+**request**. A request is the pair (entity, `updatedAt`) of a `PENDING_PUSH` row, and only
+`markPendingPush` advances `updatedAt`. This means:
+- **App restart**: persisted `PENDING_PUSH` rows are pushed again (no need to wait for the WebSocket)
+- **A write during a push** makes a newer request, so another push follows. `executePush` reads the
+  request before calling the delegate, and `completePush` clears the flag only if it is still the latest
+- **No retry loop**: a failed push leaves `updatedAt` alone, so it does not re-trigger itself. It is
+  retried on reconnect or at the next write, with a backoff
+- **Only `completePush` clears `PENDING_PUSH`**: a finished pull or backend event keeps it
 
 ---
 

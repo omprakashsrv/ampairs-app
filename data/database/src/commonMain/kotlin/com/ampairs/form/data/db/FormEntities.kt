@@ -50,3 +50,10 @@ data class FormFieldEntity(
     val placeholder: String? = null,
     val helpText: String? = null,
 )
+
+/** One entity type's whole form: header, sections and fields. The unit that is saved and synced. */
+data class FormAggregate(
+    val header: FormSchemaEntity,
+    val sections: List<FormSectionEntity>,
+    val fields: List<FormFieldEntity>,
+)

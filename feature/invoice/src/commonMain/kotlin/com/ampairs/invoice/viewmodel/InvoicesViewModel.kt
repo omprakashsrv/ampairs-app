@@ -34,7 +34,7 @@ enum class InvoiceListFilter(val status: InvoiceStatus? = null) {
     ALL,
     DRAFT(InvoiceStatus.DRAFT),
     NEW(InvoiceStatus.NEW),
-    INVOICED(InvoiceStatus.INVOICEED),
+    INVOICED(InvoiceStatus.INVOICED),
     FROM_ORDER,
     OFFLINE,
 }

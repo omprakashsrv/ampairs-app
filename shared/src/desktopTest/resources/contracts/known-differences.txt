@@ -1,0 +1,188 @@
+GET /customer/v1/customers/sync active: the server never sends it
+GET /customer/v1/customers/sync soft_deleted: the server never sends it
+GET /form/v1/config/schema/sync fields > uid: the server can send null, so reading fails
+GET /form/v1/config/schema/sync sections > uid: the server can send null, so reading fails
+GET /invoice/v1/invoices/sync created_by: the server never sends it
+GET /invoice/v1/invoices/sync updated_by: the server never sends it
+GET /order/v1/orders/sync created_by: the server never sends it
+GET /order/v1/orders/sync updated_by: the server never sends it
+GET /payment/v1/adjustments/sync amount: string in the app, number on the server
+GET /payment/v1/allocations/sync amount: string in the app, number on the server
+GET /payment/v1/ledger-entries/sync amount: string in the app, number on the server
+GET /payment/v1/party-balances/sync cached_closing_balance: string in the app, number on the server
+GET /payment/v1/party-balances/sync opening_balance: string in the app, number on the server
+GET /payment/v1/vouchers/sync total_amount: string in the app, number on the server
+GET /payment/v1/vouchers/sync unallocated_amount: string in the app, number on the server
+GET /product/v1/products/brands/sync active: the server never sends it
+GET /product/v1/products/brands/sync image > url: the server never sends it
+GET /product/v1/products/brands/sync image_id: the server never sends it
+GET /product/v1/products/brands/sync soft_deleted: the server never sends it
+GET /product/v1/products/categories/sync active: the server never sends it
+GET /product/v1/products/categories/sync image > url: the server never sends it
+GET /product/v1/products/categories/sync image_id: the server never sends it
+GET /product/v1/products/categories/sync soft_deleted: the server never sends it
+GET /product/v1/products/groups/sync active: the server never sends it
+GET /product/v1/products/groups/sync image > url: the server never sends it
+GET /product/v1/products/groups/sync soft_deleted: the server never sends it
+GET /product/v1/products/sub-categories/sync active: the server never sends it
+GET /product/v1/products/sub-categories/sync image > url: the server never sends it
+GET /product/v1/products/sub-categories/sync image_id: the server never sends it
+GET /product/v1/products/sub-categories/sync soft_deleted: the server never sends it
+GET /product/v1/products/sync active: the server never sends it
+GET /product/v1/products/sync base_unit > id: the server never sends it
+GET /product/v1/products/sync base_unit > soft_deleted: the server never sends it
+GET /product/v1/products/sync images > url: the server never sends it
+GET /product/v1/products/sync inventory: the server never sends it
+GET /product/v1/products/sync last_updated: the server never sends it
+GET /product/v1/products/sync soft_deleted: the server never sends it
+GET /product/v1/products/sync tax_codes: the server never sends it
+GET /purchase/v1/purchases/sync last_updated: the server never sends it
+GET /supplier/v1/suppliers/sync active: the server never sends it
+GET /v1/store/{slug}/products/sync items > management_product_id: the server never sends it
+POST /customer/v1/customers/sync billing_address > address: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync billing_address > attention: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync billing_address > phone: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync billing_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /customer/v1/customers/sync business_name: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync company_id: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync created_at: the server ignores it
+POST /customer/v1/customers/sync customer_number: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync gstin: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync name: "" is not sent, but the server requires the field
+POST /customer/v1/customers/sync shipping_address > address: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync shipping_address > attention: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync shipping_address > phone: the app never sends it, so the server assumes null
+POST /customer/v1/customers/sync shipping_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /customer/v1/customers/sync updated_at: the server ignores it
+POST /customer/v1/groups/sync active: true is not sent, so the server assumes null
+POST /customer/v1/groups/sync created_at: the server ignores it
+POST /customer/v1/groups/sync updated_at: the server ignores it
+POST /customer/v1/types/sync active: true is not sent, so the server assumes null
+POST /customer/v1/types/sync created_at: the server ignores it
+POST /customer/v1/types/sync updated_at: the server ignores it
+POST /form/v1/config/schema/sync fields > data_type: "text" is not sent, so the server assumes null
+POST /form/v1/config/schema/sync fields > source: "custom" is not sent, so the server assumes null
+POST /inventory/v1/items/sync available_stock: the server ignores it
+POST /inventory/v1/items/sync created_at: the server ignores it
+POST /inventory/v1/items/sync updated_at: the server ignores it
+POST /inventory/v1/transactions/sync balance_after: the server ignores it
+POST /inventory/v1/transactions/sync created_at: the server ignores it
+POST /inventory/v1/transactions/sync performed_by: the server ignores it
+POST /inventory/v1/transactions/sync total_cost: the server ignores it
+POST /inventory/v1/transactions/sync transaction_number: the server ignores it
+POST /inventory/v1/transactions/sync unit_cost: 0.0 is not sent, so the server assumes null
+POST /inventory/v1/transactions/sync updated_at: the server ignores it
+POST /invoice/v1/invoices/sync active: the server ignores it
+POST /invoice/v1/invoices/sync billing_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /invoice/v1/invoices/sync created_at: the server ignores it
+POST /invoice/v1/invoices/sync created_by: the server ignores it
+POST /invoice/v1/invoices/sync invoice_items > item_no: the app never sends it, so the server assumes 0
+POST /invoice/v1/invoices/sync invoice_items > tax_infos > value: null is not sent, so the server assumes 0.0
+POST /invoice/v1/invoices/sync sequence_number: the app never sends it, so the server assumes 0
+POST /invoice/v1/invoices/sync series: the app never sends it, so the server assumes "INV"
+POST /invoice/v1/invoices/sync shipping_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /invoice/v1/invoices/sync soft_deleted: the server ignores it
+POST /invoice/v1/invoices/sync tax_infos > value: null is not sent, so the server assumes 0.0
+POST /invoice/v1/invoices/sync updated_at: the server ignores it
+POST /invoice/v1/invoices/sync updated_by: the server ignores it
+POST /notification/v1/notifications/feed/sync id: "" is not sent, but the server requires the field
+POST /notification/v1/notifications/feed/sync updated_at: the server ignores it
+POST /order/v1/orders/sync active: the server ignores it
+POST /order/v1/orders/sync billing_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /order/v1/orders/sync created_at: the server ignores it
+POST /order/v1/orders/sync created_by: the server ignores it
+POST /order/v1/orders/sync is_walk_in: the app never sends it, so the server assumes false
+POST /order/v1/orders/sync order_items > item_no: the app never sends it, so the server assumes 0
+POST /order/v1/orders/sync order_items > tax_infos > value: null is not sent, so the server assumes 0.0
+POST /order/v1/orders/sync shipping_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /order/v1/orders/sync soft_deleted: the server ignores it
+POST /order/v1/orders/sync tax_infos > value: null is not sent, so the server assumes 0.0
+POST /order/v1/orders/sync updated_at: the server ignores it
+POST /order/v1/orders/sync updated_by: the server ignores it
+POST /order/v1/orders/sync walk_in: the app never sends it, so the server assumes null
+POST /payment/v1/adjustments/sync amount: string in the app, number on the server
+POST /payment/v1/adjustments/sync updated_at: the server ignores it
+POST /payment/v1/allocations/sync amount: string in the app, number on the server
+POST /payment/v1/allocations/sync updated_at: the server ignores it
+POST /payment/v1/ledger-entries/sync amount: string in the app, number on the server
+POST /payment/v1/ledger-entries/sync updated_at: the server ignores it
+POST /payment/v1/party-balances/sync cached_closing_balance: the server ignores it
+POST /payment/v1/party-balances/sync last_computed_at: the server ignores it
+POST /payment/v1/party-balances/sync opening_balance: string in the app, number on the server
+POST /payment/v1/party-balances/sync updated_at: the server ignores it
+POST /payment/v1/vouchers/sync total_amount: string in the app, number on the server
+POST /payment/v1/vouchers/sync unallocated_amount: the server ignores it
+POST /payment/v1/vouchers/sync updated_at: the server ignores it
+POST /pricing/v1/geo-zones/sync created_at: the server ignores it
+POST /pricing/v1/geo-zones/sync members: null is not sent, so the server assumes {"pincodes":[],"pincode_ranges":[],"states":[]}
+POST /pricing/v1/geo-zones/sync updated_at: the server ignores it
+POST /pricing/v1/offers/sync created_at: the server ignores it
+POST /pricing/v1/offers/sync updated_at: the server ignores it
+POST /pricing/v1/price-lists/sync created_at: the server ignores it
+POST /pricing/v1/price-lists/sync updated_at: the server ignores it
+POST /printing/v1/templates/sync updated_at: the server ignores it
+POST /product/v1/products/brands/sync active: true is not sent, so the server assumes null
+POST /product/v1/products/brands/sync id: null is not sent, but the server requires the field
+POST /product/v1/products/brands/sync image: the server ignores it
+POST /product/v1/products/brands/sync soft_deleted: false is not sent, so the server assumes null
+POST /product/v1/products/categories/sync active: true is not sent, so the server assumes null
+POST /product/v1/products/categories/sync id: null is not sent, but the server requires the field
+POST /product/v1/products/categories/sync image: the server ignores it
+POST /product/v1/products/categories/sync soft_deleted: false is not sent, so the server assumes null
+POST /product/v1/products/groups/sync active: true is not sent, so the server assumes null
+POST /product/v1/products/groups/sync id: null is not sent, but the server requires the field
+POST /product/v1/products/groups/sync image: the server ignores it
+POST /product/v1/products/groups/sync soft_deleted: false is not sent, so the server assumes null
+POST /product/v1/products/sub-categories/sync active: true is not sent, so the server assumes null
+POST /product/v1/products/sub-categories/sync id: null is not sent, but the server requires the field
+POST /product/v1/products/sub-categories/sync image: the server ignores it
+POST /product/v1/products/sub-categories/sync soft_deleted: false is not sent, so the server assumes null
+POST /product/v1/products/sync active: true is not sent, so the server assumes null
+POST /product/v1/products/sync base_price: the app never sends it, so the server assumes null
+POST /product/v1/products/sync base_unit: the server ignores it
+POST /product/v1/products/sync cost_price: the app never sends it, so the server assumes null
+POST /product/v1/products/sync images: the server ignores it
+POST /product/v1/products/sync inventory: the server ignores it
+POST /product/v1/products/sync is_ecom_listed: the server ignores it
+POST /product/v1/products/sync last_updated: 0 is not sent, so the server assumes null
+POST /product/v1/products/sync sku: the app never sends it, so the server assumes null
+POST /product/v1/products/sync soft_deleted: the server ignores it
+POST /product/v1/products/sync tax_code_id: the app never sends it, so the server assumes null
+POST /product/v1/products/sync tax_codes: the server ignores it
+POST /product/v1/standard-costs/sync created_at: the server ignores it
+POST /product/v1/standard-costs/sync updated_at: the server ignores it
+POST /purchase/v1/purchases/sync active: the server ignores it
+POST /purchase/v1/purchases/sync billing_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /purchase/v1/purchases/sync last_updated: the server ignores it
+POST /purchase/v1/purchases/sync purchase_items > tax_infos > value: null is not sent, so the server assumes 0.0
+POST /purchase/v1/purchases/sync purchase_type: null is not sent, so the server assumes "REGULAR"
+POST /purchase/v1/purchases/sync shipping_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /purchase/v1/purchases/sync soft_deleted: the server ignores it
+POST /purchase/v1/purchases/sync tax_infos > value: null is not sent, so the server assumes 0.0
+POST /purchase/v1/purchases/sync updated_at: the server ignores it
+POST /sequence/v1/definitions/sync created_at: the server ignores it
+POST /sequence/v1/definitions/sync updated_at: the server ignores it
+POST /setting/v1/settings/sync active: true is not sent, so the server assumes null
+POST /setting/v1/settings/sync created_at: the server ignores it
+POST /setting/v1/settings/sync key: "" is not sent, but the server requires the field
+POST /setting/v1/settings/sync module: "" is not sent, but the server requires the field
+POST /setting/v1/settings/sync updated_at: the server ignores it
+POST /setting/v1/settings/sync value_type: the server ignores it
+POST /supplier/v1/suppliers/sync billing_address > address: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync billing_address > attention: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync billing_address > phone: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync billing_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /supplier/v1/suppliers/sync created_at: the server ignores it
+POST /supplier/v1/suppliers/sync gstin: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync name: "" is not sent, but the server requires the field
+POST /supplier/v1/suppliers/sync outstanding_amount: the server ignores it
+POST /supplier/v1/suppliers/sync shipping_address > address: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync shipping_address > attention: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync shipping_address > phone: the app never sends it, so the server assumes null
+POST /supplier/v1/suppliers/sync shipping_address: null is not sent, so the server assumes {"street":null,"street2":null,"address":null,"city":null,"state":null,"country":null,"attention":null,"pincode":null,"phone":null}
+POST /supplier/v1/suppliers/sync soft_deleted: the app never sends it, so the server assumes false
+POST /supplier/v1/suppliers/sync updated_at: the server ignores it
+POST /unit/v1/units/sync created_at: the server ignores it
+POST /unit/v1/units/sync name: "" is not sent, but the server requires the field
+POST /unit/v1/units/sync short_name: "" is not sent, but the server requires the field
+POST /unit/v1/units/sync updated_at: the server ignores it

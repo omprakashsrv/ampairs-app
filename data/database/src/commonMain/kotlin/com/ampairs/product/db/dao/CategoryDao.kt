@@ -71,4 +71,13 @@ interface CategoryDao {
     suspend fun insertCategories(categories: List<CategoryEntity>) {
         insertAll(categories)
     }
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: CategoryEntity) {
+        if (categoryById(pushed.id) == pushed) markAsSynced(pushed.id)
+    }
 }

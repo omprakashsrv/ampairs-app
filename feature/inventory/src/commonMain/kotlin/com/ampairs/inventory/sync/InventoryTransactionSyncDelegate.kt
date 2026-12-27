@@ -54,7 +54,7 @@ class InventoryTransactionSyncDelegate(
                         val byId = server.associateBy { it.uid }
                         batch.forEach { entity ->
                             val resolved = byId[entity.id]?.toEntity() ?: entity
-                            dao.insertMovement(resolved.copy(synced = true))
+                            dao.markPushed(entity, resolved)
                         }
                         syncedCount += batch.size
                     }
@@ -63,7 +63,7 @@ class InventoryTransactionSyncDelegate(
                         failedCount += batch.size
                     }
             }
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount movement(s) failed to push"))
             } else {
                 Result.success(syncedCount)

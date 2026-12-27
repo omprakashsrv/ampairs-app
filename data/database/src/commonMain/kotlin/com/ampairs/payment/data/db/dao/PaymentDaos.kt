@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import com.ampairs.payment.data.db.entity.AdjustmentVoucherEntity
 import com.ampairs.payment.data.db.entity.LedgerEntryEntity
 import com.ampairs.payment.data.db.entity.PartyBalanceEntity
@@ -45,6 +46,22 @@ interface PartyBalanceDao {
 
     @Query("DELETE FROM party_balance WHERE uid = :uid")
     suspend fun deleteByUid(uid: String)
+
+    /**
+     * Settle a balance after the server accepted [pushed], storing the server's row ([resolved]) if it
+     * returned one. Does nothing if the opening balance was edited while the push was in flight — the
+     * edit stays unsynced. The locally computed closing balance does not count as an edit.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: PartyBalanceEntity, resolved: PartyBalanceEntity?) {
+        val current = getByUid(pushed.uid) ?: return
+        val sameOpening = pushed == current.copy(
+            cached_closing_minor = pushed.cached_closing_minor,
+            last_computed_at = pushed.last_computed_at,
+        )
+        if (!sameOpening) return
+        insert((resolved ?: current).copy(synced = 1))
+    }
 }
 
 @Dao
@@ -82,6 +99,16 @@ interface LedgerEntryDao {
 
     @Query("DELETE FROM ledger_entry WHERE uid = :uid")
     suspend fun deleteByUid(uid: String)
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: LedgerEntryEntity) {
+        if (getByUid(pushed.uid) != pushed) return
+        if (pushed.active == 1L) markSynced(pushed.uid) else deleteByUid(pushed.uid)
+    }
 }
 
 @Dao
@@ -123,6 +150,16 @@ interface PaymentVoucherDao {
 
     @Query("DELETE FROM payment_voucher WHERE uid = :uid")
     suspend fun deleteByUid(uid: String)
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: PaymentVoucherEntity) {
+        if (getByUid(pushed.uid) != pushed) return
+        if (pushed.active == 1L) markSynced(pushed.uid) else deleteByUid(pushed.uid)
+    }
 }
 
 @Dao
@@ -156,6 +193,16 @@ interface PaymentAllocationDao {
 
     @Query("DELETE FROM payment_allocation WHERE uid = :uid")
     suspend fun deleteByUid(uid: String)
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: PaymentAllocationEntity) {
+        if (getByUid(pushed.uid) != pushed) return
+        if (pushed.active == 1L) markSynced(pushed.uid) else deleteByUid(pushed.uid)
+    }
 }
 
 @Dao
@@ -183,4 +230,14 @@ interface AdjustmentVoucherDao {
 
     @Query("DELETE FROM adjustment_voucher WHERE uid = :uid")
     suspend fun deleteByUid(uid: String)
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: AdjustmentVoucherEntity) {
+        if (getByUid(pushed.uid) != pushed) return
+        if (pushed.active == 1L) markSynced(pushed.uid) else deleteByUid(pushed.uid)
+    }
 }

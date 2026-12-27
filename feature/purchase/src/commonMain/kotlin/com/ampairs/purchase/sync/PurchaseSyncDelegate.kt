@@ -62,25 +62,14 @@ class PurchaseSyncDelegate(
             val unsynced = purchaseDao.getUnsyncedPurchases() + purchaseDao.getUnsyncedDeletedPurchases()
             if (unsynced.isEmpty()) return Result.success(0)
 
-            val apiModels = unsynced.map { e ->
-                val items = purchaseDao.getPurchaseItems(e.id).toApiModel()
-                e.toApiModel(items)
-            }
+            val purchases = unsynced.map { it to purchaseDao.getPurchaseItems(it.id) }
 
             var synced = 0
             var failed = 0
-            for (batch in apiModels.chunked(100)) {
+            for (batch in purchases.chunked(100)) {
                 try {
-                    purchaseApi.bulkUpdatePurchases(batch)
-                    batch.forEach { api ->
-                        if (api.active) {
-                            purchaseDao.markAsSynced(api.id)
-                        } else {
-                            // soft-deleted row is now confirmed on the server — hard-delete locally
-                            purchaseDao.deletePurchaseItems(api.id)
-                            purchaseDao.deleteById(api.id)
-                        }
-                    }
+                    purchaseApi.bulkUpdatePurchases(batch.map { (purchase, items) -> purchase.toApiModel(items.toApiModel()) })
+                    batch.forEach { (purchase, items) -> purchaseDao.markPushed(purchase, items) }
                     synced += batch.size
                 } catch (e: Exception) {
                     ErrorTracking.captureException(e, "PurchaseSyncDelegate.pushPending")
@@ -88,7 +77,7 @@ class PurchaseSyncDelegate(
                 }
             }
 
-            if (synced == 0 && failed > 0) {
+            if (failed > 0) {
                 Result.failure(Exception("$failed purchase(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(synced)

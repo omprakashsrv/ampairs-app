@@ -49,7 +49,7 @@ class OutstandingService(
 ) {
 
     // A saved invoice is a real (billable) sale unless it's an explicit DRAFT. The mobile app saves
-    // invoices as NEW (never INVOICEED), so we treat any non-draft status as billed.
+    // invoices as NEW (never INVOICED), so we treat any non-draft status as billed.
     private fun isBilled(status: String): Boolean =
         status.isNotBlank() && !status.equals("DRAFT", ignoreCase = true)
 

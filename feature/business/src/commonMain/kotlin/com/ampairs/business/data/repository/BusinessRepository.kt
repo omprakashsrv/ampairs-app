@@ -2,52 +2,41 @@ package com.ampairs.business.data.repository
 
 import com.ampairs.business.data.api.BusinessApi
 import com.ampairs.business.data.db.BusinessDao
-import com.ampairs.business.data.db.BusinessEntity
 import com.ampairs.business.data.db.toDomain
 import com.ampairs.business.data.db.toEntity
 import com.ampairs.business.domain.*
-import com.ampairs.business.util.BusinessConstants
-import com.ampairs.common.id_generator.UidGenerator
+import com.ampairs.sync.SyncEntity
+import com.ampairs.sync.db.SyncStateDao
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 
 @Inject
 class BusinessRepository(
     private val businessDao: BusinessDao,
     private val businessApi: BusinessApi,
+    private val syncStateDao: SyncStateDao,
 ) {
 
     fun observeBusiness(): Flow<Business?> = businessDao.observeBusiness().map { it?.toDomain() }
 
     suspend fun getCachedBusiness(): Business? = businessDao.getBusiness()?.toDomain()
 
-    @OptIn(ExperimentalTime::class)
-    suspend fun saveLocal(business: Business, markSynced: Boolean) {
-        val existing = businessDao.getBusiness()
-
-        var entity = business
-            .ensureId(existing)
-            .toEntity(markSynced = markSynced)
-
-        entity = entity.copy(
-            seqId = entity.seqId ?: existing?.seqId,
-            localCreatedAt = existing?.localCreatedAt ?: entity.localCreatedAt
+    /** Saves an edit locally; CentralSyncService sends it through BusinessSyncDelegate. */
+    private suspend fun saveLocally(business: Business): Business {
+        require(business.id.isNotBlank()) { "Business uid must be set" }
+        val entity = business.toEntity(markSynced = false)
+        businessDao.upsertBusiness(
+            entity.copy(localCreatedAt = businessDao.getBusiness()?.localCreatedAt ?: entity.localCreatedAt)
         )
-
-        businessDao.upsertBusiness(entity)
-        if (markSynced) {
-            val now = Clock.System.now().toEpochMilliseconds()
-            businessDao.updateSyncStatus(entity.uid, true, now)
-        }
+        markPending()
+        return business
     }
 
-    suspend fun clearLocal() {
-        businessDao.clearAll()
-    }
+    private suspend fun markPending() =
+        syncStateDao.markPendingPush(SyncEntity.BUSINESS, Clock.System.now().toEpochMilliseconds())
 
     suspend fun checkBusinessExists(): Result<Boolean> {
         return businessApi.checkBusinessExists()
@@ -85,48 +74,15 @@ class BusinessRepository(
         return businessApi.createBusiness(payload).map { it.toProfile() }
     }
 
+    /** Pulls the profile. A local edit that was not sent yet is kept. */
     suspend fun fetchFromRemote(): Result<Business> {
         val result = businessApi.getBusiness()
-        result.onSuccess { remote -> saveLocal(remote, markSynced = true) }
+        result.onSuccess { remote ->
+            val replaced = businessDao.saveFromServer(remote.toEntity(markSynced = true))
+            // Older app versions left unsent edits without flagging them.
+            if (!replaced && syncStateDao.pendingPushRequest(SyncEntity.BUSINESS) == null) markPending()
+        }
         return result
-    }
-
-    suspend fun upsertBusiness(business: Business): Result<Business> {
-        val existing = businessDao.getBusiness()
-        val ensuredBusiness = business.ensureId(existing)
-
-        // Offline-first: persist immediately with synced=false
-        saveLocal(ensuredBusiness, markSynced = false)
-
-        val payload = ensuredBusiness.toPayload()
-
-        val apiResult = if (existing == null || ensuredBusiness.id.startsWith(BusinessConstants.LOCAL_ID_PREFIX)) {
-            businessApi.createBusiness(payload)
-        } else {
-            businessApi.updateBusiness(payload)
-        }
-
-        return apiResult.fold(
-            onSuccess = { remote ->
-                saveLocal(remote, markSynced = true)
-                Result.success(remote)
-            },
-            onFailure = {
-                // Keep local unsynced entity; background sync will retry
-                Result.success(ensuredBusiness)
-            }
-        )
-    }
-
-    private fun Business.ensureId(existing: BusinessEntity?): Business {
-        if (id.isNotBlank()) {
-            return this
-        }
-        if (existing != null) {
-            return copy(id = existing.uid)
-        }
-        val generatedId = UidGenerator.generateUid(BusinessConstants.UID_PREFIX)
-        return copy(id = generatedId)
     }
 
     // ==================== Specific Section Methods ====================
@@ -165,10 +121,11 @@ class BusinessRepository(
             email = request.email,
             website = request.website,
             active = request.active,
-            customAttributes = request.customAttributes
+            // The profile form does not carry them.
+            customAttributes = request.customAttributes ?: base.customAttributes
         )
 
-        return upsertBusiness(updated).map { business -> business.toProfile() }
+        return Result.success(saveLocally(updated).toProfile())
     }
 
     suspend fun fetchBusinessOperations(): Result<BusinessOperations> {
@@ -193,7 +150,7 @@ class BusinessRepository(
             operatingDays = request.operatingDays
         )
 
-        return upsertBusiness(updated).map { business -> business.toOperations() }
+        return Result.success(saveLocally(updated).toOperations())
     }
 
     suspend fun syncFromRemote(): Result<Business> = fetchFromRemote()

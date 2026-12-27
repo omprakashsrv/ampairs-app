@@ -2,11 +2,9 @@ package com.ampairs.form.sync
 
 import com.ampairs.common.model.PageResponse
 import com.ampairs.form.data.api.ConfigApi
-import com.ampairs.form.data.db.FormFieldDao
 import com.ampairs.form.data.db.FormFieldEntity
 import com.ampairs.form.data.db.FormSchemaDao
 import com.ampairs.form.data.db.FormSchemaEntity
-import com.ampairs.form.data.db.FormSectionDao
 import com.ampairs.form.data.db.FormSectionEntity
 import com.ampairs.form.domain.FormField
 import com.ampairs.form.domain.FormSchema
@@ -18,7 +16,6 @@ import com.ampairs.sync.db.SyncStateDao
 import com.ampairs.sync.db.SyncStateEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,33 +37,14 @@ class FormSyncDelegateTest {
         override suspend fun getByEntityType(entityType: String) = rows[entityType]
         override suspend fun getDirty() = rows.values.filter { it.dirty }
         override suspend fun upsert(schema: FormSchemaEntity) { rows[schema.entityType] = schema }
-        override suspend fun setDirty(entityType: String, dirty: Boolean) {
-            rows[entityType]?.let { rows[entityType] = it.copy(dirty = dirty) }
-        }
-    }
-
-    private class FakeSectionDao : FormSectionDao {
-        val rows = mutableListOf<FormSectionEntity>()
-        private val state = MutableStateFlow<List<FormSectionEntity>>(emptyList())
-        override fun observeByEntityType(entityType: String): Flow<List<FormSectionEntity>> =
-            state.map { list -> list.filter { it.entityType == entityType } }
-        override suspend fun getByEntityType(entityType: String) = rows.filter { it.entityType == entityType }
-        override suspend fun insertAll(sections: List<FormSectionEntity>) { rows += sections; state.value = rows.toList() }
-        override suspend fun deleteByEntityType(entityType: String) {
-            rows.removeAll { it.entityType == entityType }; state.value = rows.toList()
-        }
-    }
-
-    private class FakeFieldDao : FormFieldDao {
-        val rows = mutableListOf<FormFieldEntity>()
-        private val state = MutableStateFlow<List<FormFieldEntity>>(emptyList())
-        override fun observeByEntityType(entityType: String): Flow<List<FormFieldEntity>> =
-            state.map { list -> list.filter { it.entityType == entityType } }
-        override suspend fun getByEntityType(entityType: String) = rows.filter { it.entityType == entityType }
-        override suspend fun insertAll(fields: List<FormFieldEntity>) { rows += fields; state.value = rows.toList() }
-        override suspend fun deleteByEntityType(entityType: String) {
-            rows.removeAll { it.entityType == entityType }; state.value = rows.toList()
-        }
+        val sections = mutableListOf<FormSectionEntity>()
+        val fields = mutableListOf<FormFieldEntity>()
+        override suspend fun getSections(entityType: String) = sections.filter { it.entityType == entityType }
+        override suspend fun getFields(entityType: String) = fields.filter { it.entityType == entityType }
+        override suspend fun insertSections(sections: List<FormSectionEntity>) { this.sections += sections }
+        override suspend fun insertFields(fields: List<FormFieldEntity>) { this.fields += fields }
+        override suspend fun deleteSections(entityType: String) { sections.removeAll { it.entityType == entityType } }
+        override suspend fun deleteFields(entityType: String) { fields.removeAll { it.entityType == entityType } }
     }
 
     private class FakeSyncStateDao : SyncStateDao {
@@ -95,6 +73,7 @@ class FormSyncDelegateTest {
         var serverVersion: Long = 0
         var pullPages: List<FormSchema> = emptyList()
         val pushedBaseVersions = mutableListOf<Long>()
+        var duringPush: () -> Unit = {}
         var failPushesWithStaleVersion = false
 
         override suspend fun getSchemaSync(lastSync: String, page: Int, size: Int, sortBy: String, sortDir: String) =
@@ -108,6 +87,7 @@ class FormSyncDelegateTest {
         override suspend fun pushSchema(schemas: List<FormSchema>): List<FormSchema> {
             val pushed = schemas.single()
             pushedBaseVersions += pushed.version
+            duringPush()
             if (failPushesWithStaleVersion && pushed.version < serverVersion) {
                 throw Exception("409 CONFLICT base_version=${pushed.version}, current=$serverVersion")
             }
@@ -123,16 +103,14 @@ class FormSyncDelegateTest {
 
     private val api = FakeConfigApi()
     private val schemaDao = FakeSchemaDao()
-    private val sectionDao = FakeSectionDao()
-    private val fieldDao = FakeFieldDao()
     private val syncStateDao = FakeSyncStateDao()
 
-    private val delegate = FormSyncDelegate(api, schemaDao, sectionDao, fieldDao, syncStateDao)
+    private val delegate = FormSyncDelegate(api, schemaDao, syncStateDao)
 
     private fun localDirtyCustomer(version: Long) {
         schemaDao.rows["customer"] = FormSchemaEntity(entityType = "customer", version = version, dirty = true)
-        sectionDao.rows += FormSectionEntity(uid = "S1", entityType = "customer", name = "Basics")
-        fieldDao.rows += FormFieldEntity(
+        schemaDao.sections += FormSectionEntity(uid = "S1", entityType = "customer", name = "Basics")
+        schemaDao.fields += FormFieldEntity(
             uid = "F1", entityType = "customer", source = "standard", fieldKey = "name",
             displayName = "Name", dataType = "text", sectionUid = "S1",
         )
@@ -169,7 +147,7 @@ class FormSyncDelegateTest {
                 return schema
             }
         }
-        val racingDelegate = FormSyncDelegate(movingApi, schemaDao, sectionDao, fieldDao, syncStateDao)
+        val racingDelegate = FormSyncDelegate(movingApi, schemaDao, syncStateDao)
 
         val result = racingDelegate.pushPendingToServer()
 
@@ -192,19 +170,38 @@ class FormSyncDelegateTest {
         assertEquals(4L, schemaDao.rows["customer"]!!.version)
     }
 
+    @Test
+    fun an_edit_made_while_the_form_is_being_pushed_is_not_lost() = runTest {
+        localDirtyCustomer(version = 3)
+        api.serverVersion = 3
+        api.duringPush = {
+            schemaDao.fields[0] = schemaDao.fields[0].copy(displayName = "Edited")
+            api.duringPush = {}
+        }
+
+        delegate.pushPendingToServer()
+
+        assertEquals("Edited", schemaDao.fields.single().displayName)
+        assertTrue(schemaDao.rows["customer"]!!.dirty, "the edit never reached the server")
+        assertEquals(4L, schemaDao.rows["customer"]!!.version, "the next push is based on the server's new version")
+
+        delegate.pushPendingToServer()
+        assertFalse(schemaDao.rows["customer"]!!.dirty)
+    }
+
     // ---- pull: local-dirty-wins + replace --------------------------------------------------------
 
     @Test
     fun pull_replaces_clean_aggregates_but_skips_dirty_ones() = runTest {
         // Local: clean customer aggregate with a field the server no longer has.
         schemaDao.rows["customer"] = FormSchemaEntity(entityType = "customer", version = 1, dirty = false)
-        fieldDao.rows += FormFieldEntity(
+        schemaDao.fields += FormFieldEntity(
             uid = "STALE", entityType = "customer", source = "custom", fieldKey = "old",
             displayName = "Old", dataType = "text", sectionUid = "S1",
         )
         // Local: dirty product aggregate with an unpushed edit.
         schemaDao.rows["product"] = FormSchemaEntity(entityType = "product", version = 1, dirty = true)
-        fieldDao.rows += FormFieldEntity(
+        schemaDao.fields += FormFieldEntity(
             uid = "LOCAL_EDIT", entityType = "product", source = "custom", fieldKey = "mine",
             displayName = "Mine", dataType = "text", sectionUid = "S1",
         )
@@ -225,11 +222,11 @@ class FormSyncDelegateTest {
 
         assertTrue(result is SyncResult.Success)
         // Clean aggregate replaced: stale member gone (delete-by-absence), server member present.
-        val customerFields = fieldDao.rows.filter { it.entityType == "customer" }
+        val customerFields = schemaDao.fields.filter { it.entityType == "customer" }
         assertEquals(listOf("F_NEW"), customerFields.map { it.uid })
         assertEquals(2L, schemaDao.rows["customer"]!!.version)
         // Dirty aggregate untouched: local edit survives, version unchanged.
-        assertTrue(fieldDao.rows.any { it.uid == "LOCAL_EDIT" })
+        assertTrue(schemaDao.fields.any { it.uid == "LOCAL_EDIT" })
         assertEquals(1L, schemaDao.rows["product"]!!.version)
         // Checkpoint advanced to the max server timestamp.
         assertEquals("2026-06-10T12:31:00", syncStateDao.lastSyncedAtIso)

@@ -41,9 +41,7 @@ class TemplateSyncDelegate(
         if (unsynced.isEmpty()) return@runCatching 0
         // Templates are few; one batch. Soft-deleted rows ride along in-band (active = false).
         api.pushTemplates(unsynced.map { it.toDto() })
-        unsynced.forEach { row ->
-            if (row.active) dao.markSynced(row.id) else dao.delete(row.id)
-        }
+        unsynced.forEach { dao.markPushed(it) }
         unsynced.size
     }
 

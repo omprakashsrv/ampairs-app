@@ -51,15 +51,13 @@ class PaymentVoucherSyncDelegate(
         for (batch in unsynced.chunked(100)) {
             try {
                 api.pushVouchers(batch.map { it.toApi() })
-                batch.forEach { v ->
-                    if (v.active == 1L) voucherDao.markSynced(v.uid) else voucherDao.deleteByUid(v.uid)
-                }
+                batch.forEach { voucherDao.markPushed(it) }
                 synced += batch.size
             } catch (e: Exception) {
                 failed += batch.size
             }
         }
-        if (synced == 0 && failed > 0) {
+        if (failed > 0) {
             Result.failure(Exception("$failed voucher(s) failed to push — will retry on reconnect"))
         } else {
             Result.success(synced)

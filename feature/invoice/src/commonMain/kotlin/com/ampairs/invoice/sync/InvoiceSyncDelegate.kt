@@ -69,20 +69,14 @@ class InvoiceSyncDelegate(
             // Build full api models (invoice + items) straight from the entities (product_id and
             // tax_code are stored on the item entity — no product lookup needed).
             // Include soft-deleted (active = 0) lines so removed items push as in-band deletes.
-            val apiModels = unsynced.map { e ->
-                e.toApiModel(invoiceItemDao.getAllInvoiceItemsRaw(e.id))
-            }
+            val invoices = unsynced.map { it to invoiceItemDao.getAllInvoiceItemsRaw(it.id) }
 
             var synced = 0
             var failed = 0
-            for (batch in apiModels.chunked(100)) {
+            for (batch in invoices.chunked(100)) {
                 try {
-                    invoiceApi.bulkUpdateInvoices(batch)
-                    batch.forEach {
-                        invoiceDao.markAsSynced(it.id)
-                        // The soft-deleted lines have now reached the server — drop them locally.
-                        invoiceItemDao.deleteInactiveByInvoice(it.id)
-                    }
+                    invoiceApi.bulkUpdateInvoices(batch.map { (invoice, items) -> invoice.toApiModel(items) })
+                    batch.forEach { (invoice, items) -> invoiceDao.markPushed(invoice, items) }
                     synced += batch.size
                 } catch (e: Exception) {
                     ErrorTracking.captureException(e, "InvoiceSyncDelegate.pushPending")

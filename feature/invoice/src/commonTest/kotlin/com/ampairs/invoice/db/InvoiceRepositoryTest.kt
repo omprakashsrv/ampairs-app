@@ -120,7 +120,7 @@ class InvoiceRepositoryTest {
 
     private fun repo(
         invoiceDao: FakeInvoiceDao = FakeInvoiceDao(),
-        invoiceItemDao: FakeInvoiceItemDao = FakeInvoiceItemDao(),
+        invoiceItemDao: FakeInvoiceItemDao = invoiceDao.itemDao,
         sync: RecordingSyncStateDao = RecordingSyncStateDao(),
         sequence: SequenceNumberProvider = providerWithBlock(),
         listener: RecordingLifecycleListener? = null,
@@ -181,7 +181,7 @@ class InvoiceRepositoryTest {
     @Test
     fun `saveInvoice persists invoice and items as unsynced and flags pending push`() = runTest {
         val invoiceDao = FakeInvoiceDao()
-        val itemDao = FakeInvoiceItemDao()
+        val itemDao = invoiceDao.itemDao
         val sync = RecordingSyncStateDao()
         val repository = repo(invoiceDao, itemDao, sync)
 
@@ -418,6 +418,11 @@ class InvoiceRepositoryTest {
 
 /** In-memory [InvoiceDao]; only the methods the repository touches are functional. */
 private class FakeInvoiceDao : InvoiceDao {
+    val itemDao = FakeInvoiceItemDao()
+    override suspend fun getInvoiceItemsRaw(invoiceId: String) = itemDao.getAllInvoiceItemsRaw(invoiceId)
+    override suspend fun insertInvoiceItems(items: List<InvoiceItemEntity>) = itemDao.insertAll(items)
+    override suspend fun deleteInactiveInvoiceItems(invoiceId: String) = itemDao.deleteInactiveByInvoice(invoiceId)
+
     val rows = mutableMapOf<String, InvoiceEntity>()
     val maxSequence = mutableMapOf<String, Long>()
 

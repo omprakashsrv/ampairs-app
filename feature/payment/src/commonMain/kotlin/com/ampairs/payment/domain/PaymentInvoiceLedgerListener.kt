@@ -29,7 +29,7 @@ class PaymentInvoiceLedgerListener(
             invoiceNumber = invoice.invoiceNumber,
             invoiceDate = invoice.invoiceDate,
             totalCost = invoice.totalCost,
-            status = InvoiceStatus.INVOICEED.name,
+            status = InvoiceStatus.INVOICED.name,
         )
     }
 

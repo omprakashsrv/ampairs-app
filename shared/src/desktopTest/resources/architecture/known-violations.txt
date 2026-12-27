@@ -1,0 +1,186 @@
+[platform-import]
+
+[jvm-only-call]
+
+[print]
+3 androidApp/src/main/kotlin/com/ampairs/app/AmpairsFirebaseMessagingService.kt
+9 androidApp/src/main/kotlin/com/ampairs/app/MainActivity.kt
+14 androidApp/src/main/kotlin/com/ampairs/app/update/InAppUpdateManager.kt
+13 data/common/src/commonMain/kotlin/com/ampairs/common/config/DataStoreAppPreferences.kt
+7 data/common/src/commonMain/kotlin/com/ampairs/common/sentry/ErrorTracking.kt
+5 data/common/src/commonMain/kotlin/com/ampairs/common/sentry/SentryManager.kt
+1 data/common/src/commonMain/kotlin/com/ampairs/common/theme/ThemeRepository.kt
+7 data/common/src/desktopMain/kotlin/com/ampairs/common/desktop/DataDirectoryManager.kt
+6 data/common/src/desktopMain/kotlin/com/ampairs/common/desktop/WindowsProtocolRegistrar.kt
+1 data/common/src/desktopMain/kotlin/com/ampairs/network/security/DesktopAppUpdateEnforcer.kt
+4 data/event/src/commonMain/kotlin/com/ampairs/event/EventLogger.kt
+10 desktopApp/src/main/kotlin/main.kt
+35 feature/auth/src/androidMain/kotlin/com/ampairs/auth/firebase/FirebaseAuthProvider.android.kt
+3 feature/auth/src/androidMain/kotlin/com/ampairs/auth/service/RecaptchaService.android.kt
+35 feature/auth/src/desktopMain/kotlin/com/ampairs/auth/deeplink/DeepLinkHandler.desktop.kt
+5 feature/auth/src/desktopMain/kotlin/com/ampairs/auth/service/RecaptchaService.desktop.kt
+9 feature/auth/src/desktopMain/kotlin/com/ampairs/auth/ui/DesktopBrowserAuthScreen.kt
+6 feature/auth/src/iosMain/kotlin/com/ampairs/auth/firebase/FirebaseAuthProvider.ios.kt
+3 feature/auth/src/iosMain/kotlin/com/ampairs/auth/service/RecaptchaService.ios.kt
+1 feature/formwidgets/src/androidMain/kotlin/com/ampairs/formwidgets/contact/ContactPickerService.android.kt
+4 feature/notification/src/commonMain/kotlin/com/ampairs/notification/util/NotificationLogger.kt
+4 feature/pricing/src/commonMain/kotlin/com/ampairs/pricing/util/PricingLogger.kt
+4 feature/sequence/src/commonMain/kotlin/com/ampairs/sequence/util/SequenceLogger.kt
+4 feature/store/src/commonMain/kotlin/com/ampairs/store/util/StoreLogger.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/viewmodel/InvoiceViewModel.kt
+1 feature/tax/src/commonMain/kotlin/com/ampairs/tax/data/repository/TaxRuleRepository.kt
+4 feature/tax/src/commonMain/kotlin/com/ampairs/tax/util/TaxLogger.kt
+4 feature/unit/src/commonMain/kotlin/com/ampairs/unit/util/UnitLogger.kt
+2 feature/update/src/androidMain/kotlin/com/ampairs/update/service/UpdateDownloader.android.kt
+2 feature/update/src/androidMain/kotlin/com/ampairs/update/service/UpdateInstaller.android.kt
+6 feature/update/src/desktopMain/kotlin/com/ampairs/update/service/UpdateDownloader.desktop.kt
+15 feature/update/src/desktopMain/kotlin/com/ampairs/update/service/UpdateInstaller.desktop.kt
+2 feature/update/src/iosMain/kotlin/com/ampairs/update/service/UpdateDownloader.ios.kt
+2 feature/update/src/iosMain/kotlin/com/ampairs/update/service/UpdateInstaller.ios.kt
+4 feature/workspace/src/desktopMain/kotlin/com/ampairs/workspace/navigation/DesktopNativeMenuBar.kt
+1 shared/src/commonMain/kotlin/AppNavigationNav3.kt
+11 shared/src/desktopMain/kotlin/com/ampairs/common/desktop/DataDirectoryPickerDialog.kt
+5 shared/src/desktopMain/kotlin/com/ampairs/common/firebase/analytics/FirebaseAnalytics.desktop.kt
+4 shared/src/desktopMain/kotlin/com/ampairs/common/firebase/crashlytics/FirebaseCrashlytics.desktop.kt
+7 shared/src/desktopMain/kotlin/com/ampairs/common/firebase/messaging/FirebaseMessaging.desktop.kt
+3 shared/src/desktopMain/kotlin/com/ampairs/common/firebase/performance/FirebasePerformance.desktop.kt
+2 shared/src/iosMain/kotlin/com/ampairs/KMPInitializer.kt
+4 shared/src/wasmJsMain/kotlin/com/ampairs/update/service/UpdatePlatform.wasmJs.kt
+2 whispercpp/src/main/kotlin/com/whispercpp/whisper/LibWhisper.kt
+1 whispercpp/src/main/kotlin/com/whispercpp/whisper/WhisperCpuConfig.kt
+
+[ios-io-dispatcher]
+
+[graph-in-ui]
+
+[feature-database]
+
+[destructive-migration]
+
+[second-datastore]
+
+[hardcoded-currency]
+1 feature/agent/src/commonMain/kotlin/com/ampairs/agent/offline/RuleBasedIntentResolver.kt
+1 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessOperationsScreen.kt
+2 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/domain/PriceFormat.kt
+1 feature/invoice/src/commonMain/kotlin/com/ampairs/invoice/editor/entry/EntryParser.kt
+1 feature/invoice/src/commonMain/kotlin/com/ampairs/invoice/print/InvoiceHtml.kt
+3 feature/product/src/commonMain/kotlin/com/ampairs/product/agent/ProductActionHandler.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/domain/model/PaymentModels.kt
+4 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/DiscountComponents.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/PreLaunchComponents.kt
+4 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/SeasonalDiscountComponents.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/SubscriptionComponents.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/PaymentHistoryScreen.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/PlanComparisonScreen.kt
+
+[hardcoded-text]
+1 data/sync/src/commonMain/kotlin/com/ampairs/sync/ui/SyncStatusScreen.kt
+2 feature/agent/src/commonMain/kotlin/com/ampairs/agent/ui/components/SelectionDialog.kt
+18 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessImagesScreen.kt
+7 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessOperationsScreen.kt
+1 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessOverviewScreen.kt
+16 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessProfileFormScreen.kt
+3 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/components/BusinessPatterns.kt
+3 feature/customer/src/commonMain/kotlin/com/ampairs/customer/ui/components/images/CustomerImageGrid.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/ui/order/OrderTrackingScreen.kt
+2 feature/invoice/src/commonMain/kotlin/com/ampairs/invoice/ui/InvoiceViewScreen.kt
+3 feature/invoice/src/commonMain/kotlin/com/ampairs/invoice/ui/TaxInvoiceView.kt
+1 feature/order/src/commonMain/kotlin/com/ampairs/order/ui/OrderViewScreen.kt
+6 feature/printing/src/commonMain/kotlin/com/ampairs/printing/preview/SampleValueProvider.kt
+2 feature/printing/src/commonMain/kotlin/com/ampairs/printing/service/TestPrintDocuments.kt
+1 feature/product/src/commonMain/kotlin/com/ampairs/product/ui/images/ProductImageViewer.kt
+8 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/DiscountComponents.kt
+5 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/LimitExceededDialog.kt
+4 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/SubscriptionComponents.kt
+14 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/components/SubscriptionDialogs.kt
+7 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/DeviceManagementScreen.kt
+6 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/InvoiceDetailScreen.kt
+5 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/InvoiceListScreen.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/PaymentHistoryScreen.kt
+7 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/PaymentMethodsScreen.kt
+7 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/PlanComparisonScreen.kt
+9 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/SubscriptionOnboardingScreen.kt
+2 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/SubscriptionScreen.kt
+3 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/ui/screens/UsageDetailsScreen.kt
+11 feature/tax/src/commonMain/kotlin/com/ampairs/tax/ui/calculator/TaxCalculatorScreen.kt
+6 feature/tax/src/commonMain/kotlin/com/ampairs/tax/ui/configuration/TaxConfigurationScreen.kt
+2 feature/tax/src/commonMain/kotlin/com/ampairs/tax/ui/detail/TaxCodeDetailScreen.kt
+13 feature/tax/src/commonMain/kotlin/com/ampairs/tax/ui/search/TaxCodeSearchScreen.kt
+13 feature/unit/src/commonMain/kotlin/com/ampairs/unit/ui/form/UnitFormScreen.kt
+4 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/navigation/MobileNavigationDrawer.kt
+5 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/ui/WorkspaceMembersScreen.kt
+3 shared/src/commonMain/kotlin/com/ampairs/common/ui/AppHeaderNav3.kt
+1 shared/src/commonMain/kotlin/com/ampairs/navigation/CombinedEntryProvider.kt
+1 shared/src/commonMain/kotlin/com/ampairs/navigation/providers/WorkspaceEntryProvider.kt
+
+[collect-without-lifecycle]
+
+[repository-calls-api]
+1 feature/auth/src/commonMain/kotlin/com/ampairs/auth/db/UserRepository.kt
+1 feature/business/src/commonMain/kotlin/com/ampairs/business/data/repository/BusinessRepository.kt
+1 feature/customer/src/commonMain/kotlin/com/ampairs/customer/data/repository/CustomerContactRepository.kt
+1 feature/customer/src/commonMain/kotlin/com/ampairs/customer/data/repository/CustomerGroupRepository.kt
+1 feature/customer/src/commonMain/kotlin/com/ampairs/customer/data/repository/CustomerTypeRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/AddressRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/BuyerInvoiceRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/CartRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/CatalogRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/CustomerLinkRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/EcomCustomerManagementRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/EcomOrderRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/StatementRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/StoreAccessRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/StorefrontDirectoryRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/StorefrontManagementRepository.kt
+1 feature/ecom/src/commonMain/kotlin/com/ampairs/ecom/data/repository/StorefrontRepository.kt
+1 feature/form/src/commonMain/kotlin/com/ampairs/form/data/repository/ConfigRepository.kt
+1 feature/order/src/commonMain/kotlin/com/ampairs/order/db/OrderRepository.kt
+1 feature/product/src/commonMain/kotlin/com/ampairs/product/data/repository/ProductCatalogSyncRepository.kt
+1 feature/sequence/src/commonMain/kotlin/com/ampairs/sequence/data/repository/SequenceAllocationRepository.kt
+1 feature/store/src/commonMain/kotlin/com/ampairs/store/data/repository/StoreSettingRepository.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/repository/InvoiceRepository.kt
+1 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/repository/SubscriptionRepository.kt
+1 feature/tax/src/commonMain/kotlin/com/ampairs/tax/data/repository/TaxCodeRepository.kt
+1 feature/tax/src/commonMain/kotlin/com/ampairs/tax/data/repository/TaxComponentRepository.kt
+1 feature/tax/src/commonMain/kotlin/com/ampairs/tax/data/repository/TaxConfigurationRepository.kt
+1 feature/tax/src/commonMain/kotlin/com/ampairs/tax/data/repository/TaxRuleRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/OfflineFirstRolesPermissionsRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/OfflineFirstWorkspaceInvitationRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/OfflineFirstWorkspaceMemberRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/OfflineFirstWorkspaceRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/UserInvitationRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/WorkspaceInvitationRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/WorkspaceMemberRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/WorkspaceModuleRepository.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/db/WorkspaceRepository.kt
+
+[viewmodel-syncs]
+1 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessOperationsViewModel.kt
+1 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessOverviewViewModel.kt
+1 feature/business/src/commonMain/kotlin/com/ampairs/business/ui/BusinessProfileViewModel.kt
+2 feature/customer/src/commonMain/kotlin/com/ampairs/customer/ui/components/images/CustomerImageViewModel.kt
+2 feature/product/src/commonMain/kotlin/com/ampairs/product/ui/images/ProductImageViewModel.kt
+6 feature/subscription/src/commonMain/kotlin/com/ampairs/subscription/viewmodel/SubscriptionViewModel.kt
+2 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/viewmodel/WorkspaceListViewModel.kt
+1 feature/workspace/src/commonMain/kotlin/com/ampairs/workspace/viewmodel/WorkspaceModulesViewModel.kt
+
+[hardcoded-url]
+
+[feature-depends-on-feature]
+1 feature/analytics/build.gradle.kts
+2 feature/business/build.gradle.kts
+4 feature/customer/build.gradle.kts
+2 feature/ecom/build.gradle.kts
+1 feature/form/build.gradle.kts
+1 feature/inventory/build.gradle.kts
+3 feature/invoice/build.gradle.kts
+5 feature/order/build.gradle.kts
+5 feature/payment/build.gradle.kts
+2 feature/product/build.gradle.kts
+1 feature/purchase/build.gradle.kts
+1 feature/sequence/build.gradle.kts
+1 feature/tax/build.gradle.kts
+1 feature/workspace/build.gradle.kts
+
+[hardcoded-version]

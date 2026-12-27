@@ -56,4 +56,14 @@ interface InventoryItemDao {
 
     @Query("DELETE FROM inventory_items")
     suspend fun clearAll()
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: InventoryItemEntity) {
+        if (getItemById(pushed.id) != pushed) return
+        if (pushed.active) insertItem(pushed.copy(synced = true)) else hardDeleteItem(pushed.id)
+    }
 }

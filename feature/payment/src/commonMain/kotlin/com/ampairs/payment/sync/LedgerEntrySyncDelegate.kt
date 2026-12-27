@@ -64,16 +64,13 @@ class LedgerEntrySyncDelegate(
         for (batch in unsynced.chunked(100)) {
             try {
                 api.pushLedgerEntries(batch.map { it.toApi() })
-                batch.forEach { e ->
-                    if (e.active == 1L) ledgerEntryDao.markSynced(e.uid)
-                    else ledgerEntryDao.deleteByUid(e.uid) // confirmed on server → drop locally
-                }
+                batch.forEach { ledgerEntryDao.markPushed(it) }
                 synced += batch.size
             } catch (e: Exception) {
                 failed += batch.size
             }
         }
-        if (synced == 0 && failed > 0) {
+        if (failed > 0) {
             Result.failure(Exception("$failed ledger entr(ies) failed to push — will retry on reconnect"))
         } else {
             Result.success(synced)

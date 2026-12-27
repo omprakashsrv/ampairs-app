@@ -73,19 +73,13 @@ class SupplierSyncDelegate(
                     }
                     if (sanitized.isEmpty()) {
                         // Whole batch is unsyncable garbage — mark done locally so it stops retrying.
-                        batch.forEach { supplierDao.insertSupplier(it.copy(synced = true)) }
+                        batch.forEach { supplierDao.markPushed(it) }
                         syncedCount += batch.size
                         continue
                     }
                     supplierApi.bulkUpdateSuppliers(sanitized)
                     // Push succeeded — reconcile each row locally.
-                    for (entity in batch) {
-                        if (!entity.active) {
-                            supplierDao.deleteSupplier(entity.id)
-                        } else {
-                            supplierDao.insertSupplier(entity.copy(synced = true))
-                        }
-                    }
+                    batch.forEach { supplierDao.markPushed(it) }
                     syncedCount += batch.size
                 } catch (batchError: Exception) {
                     ErrorTracking.captureException(batchError, "SupplierSyncDelegate.pushPending.bulk")
@@ -94,7 +88,7 @@ class SupplierSyncDelegate(
                 }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount supplier(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

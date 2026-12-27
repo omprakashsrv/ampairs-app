@@ -65,4 +65,13 @@ interface GroupDao {
     suspend fun insertGroups(groups: List<GroupEntity>) {
         insertAll(groups)
     }
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: GroupEntity) {
+        if (groupById(pushed.id) == pushed) markAsSynced(pushed.id)
+    }
 }

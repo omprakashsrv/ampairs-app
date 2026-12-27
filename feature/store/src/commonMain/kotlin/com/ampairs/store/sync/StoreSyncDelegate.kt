@@ -58,10 +58,7 @@ class StoreSyncDelegate(
                 val payload = batch.map { it.toStoreSetting() }
                 val response = api.push(payload)
                 if (response.data != null && response.error == null) {
-                    for (row in batch) {
-                        if (!row.active) dao.hardDelete(row.id)
-                        else dao.insert(row.copy(synced = true))
-                    }
+                    batch.forEach { dao.markPushed(it) }
                     syncedCount += batch.size
                 } else {
                     StoreLogger.w(
@@ -72,7 +69,7 @@ class StoreSyncDelegate(
                 }
             }
 
-            if (syncedCount == 0 && failedCount > 0) {
+            if (failedCount > 0) {
                 Result.failure(Exception("$failedCount setting(s) failed to push — will retry on reconnect"))
             } else {
                 Result.success(syncedCount)

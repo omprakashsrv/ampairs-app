@@ -142,4 +142,30 @@ interface OrderDao {
         insertOrderItems(orderItems)
     }
 
+    /**
+     * Save a locally edited order with its lines in one step, so a push never sees half of it.
+     * Lines missing from [items] are soft-deleted, so the deletion rides along on the next push.
+     */
+    @Transaction
+    suspend fun saveOrder(order: OrderEntity, items: List<OrderItemEntity>) {
+        val currentIds = items.mapTo(mutableSetOf()) { it.id }
+        val removed = getOrderById(order.id)?.orderItems.orEmpty()
+            .filter { it.id !in currentIds && it.active == 1 }
+            .map { it.copy(active = 0, soft_deleted = 1) }
+        insert(order)
+        insertOrderItems(items + removed)
+    }
+
+    /**
+     * Settle an order after the server accepted [pushed]: mark it synced and drop its soft-deleted
+     * lines. Does nothing if the order or a line was edited while the push was in flight — the edit
+     * stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: OrderModel) {
+        val current = getOrderById(pushed.order.id) ?: return
+        if (current.order != pushed.order || current.orderItems.toSet() != pushed.orderItems.toSet()) return
+        markAsSynced(pushed.order.id)
+        deleteInactiveOrderItems(pushed.order.id)
+    }
 }

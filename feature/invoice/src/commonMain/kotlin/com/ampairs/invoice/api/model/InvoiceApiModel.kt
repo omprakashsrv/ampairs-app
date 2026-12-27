@@ -46,6 +46,8 @@ data class InvoiceApiModel(
     @SerialName("discount") var discount: List<Discount>? = null,
     @SerialName("invoice_items") var invoiceItems: List<InvoiceItemApiModel> = arrayListOf(),
     @SerialName("tax_infos") val taxInfoApiModels: List<TaxInfoApiModel>? = null,
+    @SerialName("price_mode") val priceMode: String = "TAX_EXCLUSIVE",
+    @SerialName("overall_discount_mode") val overallDiscountMode: String = "POST_TAX_REDUCTION",
 )
 
 @OptIn(ExperimentalTime::class)
@@ -110,7 +112,9 @@ fun InvoiceApiModel.toInvoiceDatabaseModel(): InvoiceEntity {
         updated_by = this.updated_by,
         order_ref_id = this.order_ref_id,
         ref_id = this.ref_id,
-        discount = this.discount?.let { Json.encodeToString(this.discount) }
+        discount = this.discount?.let { Json.encodeToString(this.discount) },
+        price_mode = this.priceMode,
+        overall_discount_mode = this.overallDiscountMode,
     )
 }
 
@@ -190,4 +194,6 @@ fun InvoiceEntity.toApiModel(items: List<InvoiceItemEntity>): InvoiceApiModel = 
     discount = discount.decodeDiscounts(),
     invoiceItems = items.map { it.toApiModel() },
     taxInfoApiModels = tax_info.decodeTaxInfos(),
+    priceMode = price_mode,
+    overallDiscountMode = overall_discount_mode,
 )

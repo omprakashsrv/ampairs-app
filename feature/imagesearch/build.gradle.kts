@@ -5,7 +5,6 @@ plugins {
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.metro)
-    alias(libs.plugins.kover)
 }
 
 // OpenJFX ships per-OS native jars; pick the classifier for the machine doing the build/run.

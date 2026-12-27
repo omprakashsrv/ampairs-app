@@ -8,7 +8,6 @@ plugins {
     alias(libs.plugins.jetbrainsCompose)
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.metro)
-    alias(libs.plugins.kover)
 }
 
 // whisper.cpp prebuilt xcframework (ggml) for the iOS offline Whisper STT cinterop. Downloaded once

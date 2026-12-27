@@ -59,14 +59,15 @@ subprojects {
 //   → build/reports/kover/report.xml   (consumed by CI publishing)
 //   → build/reports/kover/html/        (uploaded as a CI artifact)
 //
-// Each module listed here must apply the `kover` plugin. Add new modules as their
-// test suites grow so they fold into the project-wide number.
-dependencies {
-    kover(project(":feature:unit"))
-    kover(project(":feature:tax"))
-    kover(project(":feature:invoice"))
-    kover(project(":feature:customer"))
-    kover(project(":feature:product"))
-    kover(project(":feature:order"))
-    kover(project(":feature:agent"))
+// Every feature and data module is included, so new code always counts. Composables are left out: the
+// desktop tests do not render screens.
+subprojects.filter { it.buildFile.exists() && (it.path.startsWith(":feature:") || it.path.startsWith(":data:") || it.path == ":shared") }
+    .forEach { module ->
+        module.apply(plugin = "org.jetbrains.kotlinx.kover")
+        dependencies.add("kover", module)
+    }
+
+kover.reports.filters.excludes {
+    annotatedBy("androidx.compose.runtime.Composable")
+    classes("*.generated.resources.*", "*_Impl", "*_Impl$*")
 }

@@ -115,21 +115,22 @@ class CentralSyncService {
         // server before we overwrite anything with a pull (e.g. after process death).
         newScope.launch { processPendingStates() }
 
-        // Reactively observe SyncStateEntity — only fire push triggers for entities that *newly*
-        // enter PENDING_PUSH. Pulls are driven by WebSocket events, checkpoint reconciliation, and
-        // the one-shot processPendingStates() above for process-death recovery.
-        // Delta set keyed by entityName prevents re-triggering a push that's already in progress.
+        // Reactively observe SyncStateEntity — fire one push trigger per push *request*. Pulls are
+        // driven by WebSocket events, checkpoint reconciliation, and the one-shot
+        // processPendingStates() above for process-death recovery.
+        // A request is the entity plus its updatedAt, which only markPendingPush() advances: a write
+        // made during a push triggers another push, while a failed push does not re-trigger itself.
         newScope.launch {
-            var previousPushSet = emptySet<SyncEntity>()
+            var previousRequests = emptySet<Pair<SyncEntity, Long>>()
             syncDao.observeAll()
                 .map { rows ->
                     rows.filter { it.statusName == SyncPersistStatus.PENDING_PUSH }
-                        .map { it.entityName }
+                        .map { it.entityName to it.updatedAt }
                         .toSet()
                 }
-                .collect { currentPushSet ->
-                    val newlyPending = currentPushSet - previousPushSet
-                    previousPushSet = currentPushSet
+                .collect { requests ->
+                    val newlyPending = (requests - previousRequests).map { (entity, _) -> entity }
+                    previousRequests = requests
                     if (newlyPending.isNotEmpty()) {
                         log.d { "Observer fired (new pending push): ${newlyPending.map { it.name }}" }
                         newlyPending.forEach { entity -> emit(SyncEvent.TriggerPush(entity)) }
@@ -183,11 +184,11 @@ class CentralSyncService {
 
     /**
      * Mark an entity as needing a server push (called after a local write).
-     * Persists the state immediately so it survives process death.
+     * Persists the state so it survives process death; the observer in [start] then triggers the push.
      */
     fun markPendingPush(entity: SyncEntity) {
-        updateAndPersistStatus(entity, SyncStatus.PendingPush())
-        emit(SyncEvent.TriggerPush(entity))
+        updateState(entity) { it.copy(status = SyncStatus.PendingPush()) }
+        scope?.launch { dao?.markPendingPush(entity, Clock.System.now().toEpochMilliseconds()) }
     }
 
     /**
@@ -364,7 +365,7 @@ class CentralSyncService {
                 onSuccess = { it },
                 onFailure = { SyncResult.Failure(it) },
             )
-            applyResult(entity, result, wasPull = true)
+            applyPullResult(entity, result)
             result is SyncResult.Success
         } ?: false
     }
@@ -405,8 +406,9 @@ class CentralSyncService {
 
     /**
      * Push an entity after its push-dependencies, in dependency-safe order. Returns true when this
-     * entity's push (and every dependency it needed) succeeded; false when it was deferred because a
-     * parent had not yet reached the server.
+     * entity's push (and every dependency it needed) succeeded and nothing is left to push; false when
+     * it was deferred because a parent had not yet reached the server, or when a local write arrived
+     * during the push (that write is pushed next, by the observer in [start]).
      *
      * Two properties make cross-resource pushes correct and stop the retry storm:
      *
@@ -451,44 +453,26 @@ class CentralSyncService {
             }
         }
 
-        // Sentinel: the push was skipped inside the lock because the backoff armed while we waited.
-        var skippedByBackoff = false
         val succeeded = pushMutexes[entity]?.withLock {
             // Re-check the backoff INSIDE the lock. Many triggers (observer, processPendingStates,
             // dependent re-triggers, reconcile) can clear the outer check at the same instant while
             // the map is still empty, then queue on this mutex. Without this re-check they'd drain
             // through one-by-one, each re-hitting the server (the "retries every ~1.6s" symptom).
             nextPushRetryAt[entity]?.let { retryAt ->
-                if (Clock.System.now().toEpochMilliseconds() < retryAt) {
-                    skippedByBackoff = true
-                    return@withLock false
-                }
+                if (Clock.System.now().toEpochMilliseconds() < retryAt) return@withLock false
             }
+            // Read before the delegate reads its rows: a write after this point makes a newer request.
+            val request = dao?.pendingPushRequest(entity)
             updateState(entity) { it.copy(status = SyncStatus.Syncing) }
             appendLog(SyncLogEntry(Clock.System.now().toEpochMilliseconds(), entity, SyncLogEntry.Direction.PUSH, SyncLogEntry.Outcome.STARTED, "Push started"))
             val result = runCatching { delegate.pushPendingToServer() }.fold(
                 onSuccess = { it },
                 onFailure = { SyncResult.Failure(it) },
             )
-            applyResult(entity, result, wasPull = false)
-            result is SyncResult.Success
+            updatePushBackoff(entity, failed = result is SyncResult.Failure)
+            applyPushResult(entity, result, request)
         } ?: false
         attempted[entity] = succeeded
-
-        // Arm/clear the failure backoff so a permanently-failing push can't be retried in a tight
-        // loop. Do nothing when skipped by backoff — it's already armed and we made no network call.
-        if (!skippedByBackoff) {
-            if (succeeded) {
-                pushFailureCount.remove(entity)
-                nextPushRetryAt.remove(entity)
-            } else {
-                val attempts = (pushFailureCount[entity] ?: 0) + 1
-                pushFailureCount[entity] = attempts
-                val delayMs = minOf(PUSH_RETRY_BASE_MS shl minOf(attempts - 1, 6), PUSH_RETRY_MAX_MS)
-                nextPushRetryAt[entity] = Clock.System.now().toEpochMilliseconds() + delayMs
-                log.d { "${entity.name} push failed (attempt $attempts) — backing off ${delayMs / 1000}s" }
-            }
-        }
 
         // A parent just reached the server — re-attempt any still-pending entity that was waiting on
         // it, so a deferred child retries as soon as its parent syncs (not only on the next reconnect).
@@ -502,12 +486,32 @@ class CentralSyncService {
         if (succeeded && isTopLevel) {
             pushDependentsOf(entity).forEach { dependent ->
                 val status = _syncStates.value[dependent]?.status
-                if (status is SyncStatus.PendingPush || status is SyncStatus.Failed) {
+                // The in-memory status shows only the latest sync, which may have been a pull.
+                val waiting = status is SyncStatus.PendingPush || status is SyncStatus.Failed ||
+                    dao?.pendingPushRequest(dependent) != null
+                if (waiting) {
                     emit(SyncEvent.TriggerPush(dependent))
                 }
             }
         }
         return succeeded
+    }
+
+    /**
+     * Arm/clear the failure backoff so a permanently-failing push can't be retried in a tight loop.
+     * Runs before the push lock is released, so a queued push sees it.
+     */
+    private fun updatePushBackoff(entity: SyncEntity, failed: Boolean) {
+        if (!failed) {
+            pushFailureCount.remove(entity)
+            nextPushRetryAt.remove(entity)
+            return
+        }
+        val attempts = (pushFailureCount[entity] ?: 0) + 1
+        pushFailureCount[entity] = attempts
+        val delayMs = minOf(PUSH_RETRY_BASE_MS shl minOf(attempts - 1, 6), PUSH_RETRY_MAX_MS)
+        nextPushRetryAt[entity] = Clock.System.now().toEpochMilliseconds() + delayMs
+        log.d { "${entity.name} push failed (attempt $attempts) — backing off ${delayMs / 1000}s" }
     }
 
     /** Entities that declare [entity] among their push dependencies (reverse edges of the push DAG). */
@@ -533,40 +537,72 @@ class CentralSyncService {
             onSuccess = { it },
             onFailure = { SyncResult.Failure(it) },
         )
-        applyResult(entity, result, wasPull = true)
+        applyPullResult(entity, result)
     }
 
-    private suspend fun applyResult(entity: SyncEntity, result: SyncResult, wasPull: Boolean) {
+    /** @return true when the push succeeded and no local write arrived while it ran. */
+    private suspend fun applyPushResult(entity: SyncEntity, result: SyncResult, request: Long?): Boolean {
         val now = Clock.System.now().toEpochMilliseconds()
-        val direction = if (wasPull) SyncLogEntry.Direction.PULL else SyncLogEntry.Direction.PUSH
-        when (result) {
-            is SyncResult.Success -> {
-                updateState(entity) {
-                    it.copy(
-                        status = SyncStatus.Success(now, if (wasPull) SyncStatus.Direction.PULL else SyncStatus.Direction.PUSH),
-                        lastSyncedAt = now,
-                        errorMessage = null,
-                    )
-                }
-                persistStatus(entity, SyncStatus.Idle, now)
-                appendLog(SyncLogEntry(now, entity, direction, SyncLogEntry.Outcome.SUCCESS, "Synced ${result.count} record(s)"))
-                log.i { "${entity.name} sync success (count=${result.count})" }
-            }
-            is SyncResult.Failure -> {
-                val causeChain = generateSequence(result.error) { it.cause }
-                    .mapNotNull { it.message?.trim() }
-                    .distinct()
-                    .toList()
-                val errorMsg = causeChain.firstOrNull() ?: "Unknown error"
-                val detail = causeChain.drop(1).joinToString(" ← ").ifBlank { null }
-                updateState(entity) { it.copy(status = SyncStatus.Failed(errorMsg), errorMessage = errorMsg) }
-                // Persist as pending so it retries on next reconnect
-                val retryStatus = if (wasPull) SyncPersistStatus.PENDING_PULL else SyncPersistStatus.PENDING_PUSH
-                persistPersistStatus(entity, retryStatus, errorMessage = errorMsg)
-                appendLog(SyncLogEntry(now, entity, direction, SyncLogEntry.Outcome.FAILURE, errorMsg, detail = detail))
-                log.w { "${entity.name} sync failed: $errorMsg${if (detail != null) " ← $detail" else ""}" }
-            }
+        if (result is SyncResult.Failure) {
+            // Persist as pending so it retries on next reconnect
+            recordFailure(entity, result, now, SyncLogEntry.Direction.PUSH, SyncPersistStatus.PENDING_PUSH)
+            return false
         }
+        val complete = dao?.completePush(entity, request, now) ?: true
+        recordSuccess(entity, result as SyncResult.Success, now, SyncLogEntry.Direction.PUSH, pushPending = !complete)
+        return complete
+    }
+
+    private suspend fun applyPullResult(entity: SyncEntity, result: SyncResult) {
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (result is SyncResult.Failure) {
+            // Persist as pending so it retries on next reconnect
+            recordFailure(entity, result, now, SyncLogEntry.Direction.PULL, SyncPersistStatus.PENDING_PULL)
+            return
+        }
+        persistStatus(entity, SyncStatus.Idle, now)
+        // A pull doesn't send anything, so a push that was pending still is.
+        val pushPending = dao?.pendingPushRequest(entity) != null
+        recordSuccess(entity, result as SyncResult.Success, now, SyncLogEntry.Direction.PULL, pushPending)
+    }
+
+    private fun recordSuccess(
+        entity: SyncEntity,
+        result: SyncResult.Success,
+        now: Long,
+        direction: SyncLogEntry.Direction,
+        pushPending: Boolean,
+    ) {
+        val statusDirection =
+            if (direction == SyncLogEntry.Direction.PULL) SyncStatus.Direction.PULL else SyncStatus.Direction.PUSH
+        updateState(entity) {
+            it.copy(
+                status = if (pushPending) SyncStatus.PendingPush() else SyncStatus.Success(now, statusDirection),
+                lastSyncedAt = now,
+                errorMessage = null,
+            )
+        }
+        appendLog(SyncLogEntry(now, entity, direction, SyncLogEntry.Outcome.SUCCESS, "Synced ${result.count} record(s)"))
+        log.i { "${entity.name} sync success (count=${result.count})" }
+    }
+
+    private suspend fun recordFailure(
+        entity: SyncEntity,
+        result: SyncResult.Failure,
+        now: Long,
+        direction: SyncLogEntry.Direction,
+        retryStatus: SyncPersistStatus,
+    ) {
+        val causeChain = generateSequence(result.error) { it.cause }
+            .mapNotNull { it.message?.trim() }
+            .distinct()
+            .toList()
+        val errorMsg = causeChain.firstOrNull() ?: "Unknown error"
+        val detail = causeChain.drop(1).joinToString(" ← ").ifBlank { null }
+        updateState(entity) { it.copy(status = SyncStatus.Failed(errorMsg), errorMessage = errorMsg) }
+        persistPersistStatus(entity, retryStatus, errorMessage = errorMsg)
+        appendLog(SyncLogEntry(now, entity, direction, SyncLogEntry.Outcome.FAILURE, errorMsg, detail = detail))
+        log.w { "${entity.name} sync failed: $errorMsg${if (detail != null) " ← $detail" else ""}" }
     }
 
     // endregion

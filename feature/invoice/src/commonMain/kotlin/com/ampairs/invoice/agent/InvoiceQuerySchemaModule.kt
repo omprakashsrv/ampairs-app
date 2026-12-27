@@ -30,7 +30,7 @@ interface InvoiceQuerySchemaModule {
                         ColumnSchema("id", "TEXT", "Invoice UID (matches invoiceItemEntity.invoice_id)"),
                         ColumnSchema("invoice_number", "TEXT", "Human-facing invoice number"),
                         ColumnSchema("invoice_date", "TEXT", "ISO-8601 date string; filter by string comparison"),
-                        ColumnSchema("status", "TEXT", "One of: DRAFT, NEW, INVOICEED"),
+                        ColumnSchema("status", "TEXT", "One of: DRAFT, NEW, INVOICED"),
                         ColumnSchema("customer_id", "TEXT", "Buyer customer UID"),
                         ColumnSchema("customer_name", "TEXT", "Buyer name (denormalized snapshot)"),
                         ColumnSchema("customer_gst", "TEXT", "Buyer GSTIN"),

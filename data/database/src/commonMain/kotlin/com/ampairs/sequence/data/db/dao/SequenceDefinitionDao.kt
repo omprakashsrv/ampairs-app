@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import com.ampairs.sequence.data.db.entity.SequenceDefinitionEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -33,4 +34,14 @@ interface SequenceDefinitionDao {
 
     @Query("DELETE FROM sequence_definitions WHERE uid = :uid")
     suspend fun hardDeleteDefinition(uid: String)
+
+    /**
+     * Settle a row after the server accepted [pushed]: mark it synced, or drop it if it was soft-deleted.
+     * Does nothing if the row was edited while the push was in flight — the edit stays unsynced.
+     */
+    @Transaction
+    suspend fun markPushed(pushed: SequenceDefinitionEntity) {
+        if (getByUid(pushed.uid) != pushed) return
+        if (pushed.active) insertDefinition(pushed.copy(synced = true)) else hardDeleteDefinition(pushed.uid)
+    }
 }

@@ -228,6 +228,14 @@ Each feature uses Metro DI with `@ContributesTo` platform modules and `@Inject` 
 ./gradlew desktopApp:compileKotlin
 ```
 
+### Enforced by tests
+`ArchitectureRulesTest` checks `.claude/rules.md` in every module and `SyncFieldsTest` compares the sync
+models with the backend. If one fails, fix the code, not its list: `docs/architecture-rules.md`,
+`docs/sync-contract-test.md`. PR CI also wants tests for 60% of the changed lines.
+```bash
+./gradlew :shared:desktopTest
+```
+
 ### Cleanup
 ```bash
 ./gradlew clean
