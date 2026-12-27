@@ -29,7 +29,10 @@ jobs:
       contents: read
       pull-requests: write   # required to post the coverage comment on the PR
     steps:
+      # The default checkout is the PR merged into its base; depth 2 also fetches that base (HEAD^1).
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
       - uses: actions/setup-java@v6
         with:
           distribution: ${{ env.JAVA_DISTRIBUTION }}
@@ -68,8 +71,6 @@ jobs:
       - name: Compile Desktop
         run: ./gradlew :desktopApp:compileKotlin --console=plain
       - name: Run tests with coverage
-        # desktopTest runs the tests of every module; the kover reports alone only run those of the
-        # modules that apply the kover plugin, silently skipping the rest.
         run: ./gradlew desktopTest koverXmlReport koverHtmlReport --console=plain
       - name: Publish coverage comment on PR
         if: ${{ github.event_name == 'pull_request' }}
@@ -80,10 +81,28 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           title: 'App Code Coverage'
           update-comment: true
-          # Informational for now (foundation baseline). Raise min-coverage-changed-files
-          # later to enforce that new/changed code is tested.
+          # Informational; the next step is the gate.
           min-coverage-overall: 0
           min-coverage-changed-files: 0
+      - name: Require tests for changed lines
+        # Looks only at lines this PR adds or edits, so untested legacy code never blocks a change.
+        # PRs with fewer than 10 changed code lines always pass.
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          pipx run --spec diff-cover==12.0.0 diff-cover build/reports/kover/report.xml \
+            --compare-branch HEAD^1 --diff-range-notation .. \
+            --src-roots shared/src/*Main/kotlin data/*/src/*Main/kotlin feature/*/src/*Main/kotlin \
+            --minimum-change 10 --fail-under 60
+      - name: Compare the /sync contract with the backend
+        # Only a warning: the backend moving ahead must not block an unrelated PR.
+        run: |
+          copy=shared/src/desktopTest/resources/contracts/sync.json
+          url=https://raw.githubusercontent.com/omprakashsrv/ampairs/main/ampairs_service/src/test/resources/contracts/sync.json
+          if ! curl -fsSL "$url" -o /tmp/sync.json; then
+            echo "::notice::The backend's /sync contract could not be read, so the copy was not checked."
+          elif ! diff "$copy" /tmp/sync.json; then
+            echo "::warning file=$copy::Differs from the backend's main. See docs/sync-contract-test.md"
+          fi
       - name: Upload HTML coverage report
         if: ${{ always() }}
         uses: actions/upload-artifact@v7
