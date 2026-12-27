@@ -72,8 +72,12 @@ class OrderRepository(
         syncStateDao.markPendingPush(SyncEntity.ORDER, Clock.System.now().toEpochMilliseconds())
 
     suspend fun createInvoice(order: Order?) {
-        order?.toApiModel()?.let {
-            val orderResponse = orderApi.createInvoice(it)
+        order?.let {
+            val saved = orderDao.selectById(it.id)
+            val request = it.toApiModel().run {
+                if (saved == null) this else copy(priceMode = saved.price_mode, overallDiscountMode = saved.overall_discount_mode)
+            }
+            val orderResponse = orderApi.createInvoice(request)
             val updatedOrder = orderResponse.data
             updatedOrder?.toOrderDatabaseModel()?.let { it1 -> orderDao.insert(it1) }
             orderResponse

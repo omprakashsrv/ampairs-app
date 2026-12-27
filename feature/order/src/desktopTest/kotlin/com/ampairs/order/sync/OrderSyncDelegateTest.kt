@@ -42,6 +42,18 @@ class OrderSyncDelegateTest {
     }
 
     @Test
+    fun `tax-inclusive pricing travels both ways`() = runBlocking {
+        dao.insert(row("A").copy(price_mode = "TAX_INCLUSIVE", overall_discount_mode = "PRE_TAX_APPORTIONED"))
+
+        delegate.pushPendingToServer()
+        assertEquals("TAX_INCLUSIVE" to "PRE_TAX_APPORTIONED", server.pushed.flatten().single().let { it.priceMode to it.overallDiscountMode })
+
+        server.pages = listOf(listOf(remote("B").copy(priceMode = "TAX_INCLUSIVE", overallDiscountMode = "PRE_TAX_APPORTIONED")))
+        delegate.pullFromServer()
+        assertEquals("TAX_INCLUSIVE" to "PRE_TAX_APPORTIONED", dao.selectById("B")?.let { it.price_mode to it.overall_discount_mode })
+    }
+
+    @Test
     fun `a failed push keeps the row for the next attempt`() = runBlocking {
         dao.insert(row("A"))
         server.failOnPush = setOf(1)

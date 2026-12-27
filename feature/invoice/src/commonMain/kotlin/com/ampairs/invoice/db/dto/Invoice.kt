@@ -95,7 +95,9 @@ fun List<InvoiceApiModel>.asDatabaseModel(): List<InvoiceEntity> {
             updated_by = invoiceApiModel.updated_by,
             order_ref_id = invoiceApiModel.order_ref_id,
             ref_id = invoiceApiModel.ref_id,
-            discount = invoiceApiModel.discount?.let { Json.encodeToString(it) }
+            discount = invoiceApiModel.discount?.let { Json.encodeToString(it) },
+            price_mode = invoiceApiModel.priceMode,
+            overall_discount_mode = invoiceApiModel.overallDiscountMode,
         )
     }
 }

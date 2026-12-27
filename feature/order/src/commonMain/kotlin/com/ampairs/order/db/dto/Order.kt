@@ -94,7 +94,9 @@ fun List<OrderApiModel>.asDatabaseModel(): List<OrderEntity> {
             synced = 1,
             created_by = orderApiModel.created_by,
             updated_by = orderApiModel.updated_by,
-            discount = orderApiModel.discount?.let { Json.encodeToString(it) }
+            discount = orderApiModel.discount?.let { Json.encodeToString(it) },
+            price_mode = orderApiModel.priceMode,
+            overall_discount_mode = orderApiModel.overallDiscountMode,
         )
     }
 }

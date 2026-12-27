@@ -8,7 +8,6 @@ import com.ampairs.order.api.model.toApiModel
 import com.ampairs.order.db.dao.OrderDao
 import com.ampairs.order.db.dto.asDatabaseModel
 import com.ampairs.order.db.dto.asItemDatabaseModel
-import com.ampairs.order.domain.asDomainModel
 import com.ampairs.sync.SyncDelegate
 import com.ampairs.sync.SyncEntity
 import com.ampairs.sync.SyncEntityKey
@@ -71,7 +70,7 @@ class OrderSyncDelegate(
             var failed = 0
             for (batch in orders.chunked(100)) {
                 try {
-                    orderApi.bulkUpdateOrders(batch.map { it.asDomainModel().toApiModel() })
+                    orderApi.bulkUpdateOrders(batch.map { it.toApiModel() })
                     batch.forEach { orderDao.markPushed(it) }
                     synced += batch.size
                 } catch (e: Exception) {
