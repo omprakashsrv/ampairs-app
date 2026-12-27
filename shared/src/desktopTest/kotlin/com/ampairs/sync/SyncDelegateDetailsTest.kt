@@ -50,10 +50,10 @@ class SyncDelegateDetailsTest {
         val contract = syncSubjects.map { it.create(db).entity }
         val ownTest = listOf(
             SyncEntity.CUSTOMER, SyncEntity.ORDER, SyncEntity.INVOICE, SyncEntity.PAYMENT_VOUCHER, SyncEntity.FORM,
-            SyncEntity.DEMAND_FORECAST, SyncEntity.FILE, // file: below
+            SyncEntity.DEMAND_FORECAST, SyncEntity.BUSINESS, SyncEntity.FILE, // file: below
         )
         val pullOnlyOrUnused = listOf(
-            SyncEntity.BUSINESS, SyncEntity.MODULE, SyncEntity.ECOM_PRODUCT, SyncEntity.ECOM_ORDER,
+            SyncEntity.MODULE, SyncEntity.ECOM_PRODUCT, SyncEntity.ECOM_ORDER,
             SyncEntity.PRODUCT_IMAGE, SyncEntity.CUSTOMER_IMAGE,
         )
         assertEquals(SyncEntity.entries.toSet(), (contract + ownTest + pullOnlyOrUnused).toSet())
