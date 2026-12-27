@@ -68,9 +68,9 @@ jobs:
       - name: Compile Desktop
         run: ./gradlew :desktopApp:compileKotlin --console=plain
       - name: Run tests with coverage
-        # koverXmlReport/koverHtmlReport run the desktop (JVM) test tasks of the kover-applied
-        # modules and aggregate them. A test failure still fails the job.
-        run: ./gradlew koverXmlReport koverHtmlReport --console=plain
+        # desktopTest runs the tests of every module; the kover reports alone only run those of the
+        # modules that apply the kover plugin, silently skipping the rest.
+        run: ./gradlew desktopTest koverXmlReport koverHtmlReport --console=plain
       - name: Publish coverage comment on PR
         if: ${{ github.event_name == 'pull_request' }}
         # Kover emits JaCoCo-format XML, so the JaCoCo reporter consumes it directly.
