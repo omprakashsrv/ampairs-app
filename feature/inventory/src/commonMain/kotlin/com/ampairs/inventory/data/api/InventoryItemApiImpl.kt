@@ -20,7 +20,8 @@ class InventoryItemApiImpl(
     tokenRepository: TokenRepository,
 ) : InventoryItemApi {
 
-    private val client = httpClient(engine, tokenRepository)
+    // The server keeps the old value of a field that is missing, so 0 or true must be sent too.
+    private val client = httpClient(engine, tokenRepository, sendDefaults = true)
 
     override suspend fun getItems(
         page: Int,
