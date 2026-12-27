@@ -7,10 +7,12 @@ import com.ampairs.auth.api.UserWorkspaceRepository
 import com.ampairs.auth.db.UserRepository
 import com.ampairs.auth.db.entity.UserEntity
 import com.ampairs.auth.domain.AuthMethod
+import com.ampairs.auth.domain.authMethodFor
 import com.ampairs.auth.domain.FirebaseAuthResult
 import com.ampairs.auth.domain.LoginStatus
 import com.ampairs.auth.firebase.FirebaseAuthRepository
 import com.ampairs.common.coroutines.DispatcherProvider
+import com.ampairs.common.config.ConfigurationManager
 import com.ampairs.common.firebase.analytics.AnalyticsEvents
 import com.ampairs.common.firebase.analytics.AnalyticsParams
 import com.ampairs.common.firebase.analytics.FirebaseAnalytics
@@ -83,7 +85,7 @@ class LoginViewModel(
 
     private val _state = MutableStateFlow(
         LoginUiState(
-            authMethod = if (firebaseAuthRepository.isSupported()) AuthMethod.FIREBASE else AuthMethod.BACKEND_API
+            authMethod = authMethodFor(firebaseAuthRepository.isSupported(), ConfigurationManager.current)
         )
     )
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
