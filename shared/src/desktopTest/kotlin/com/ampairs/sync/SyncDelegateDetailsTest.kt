@@ -25,6 +25,7 @@ import com.ampairs.sequence.domain.model.AllocationStatus
 import com.ampairs.sequence.domain.model.SequenceAllocation
 import com.ampairs.sequence.domain.model.SequenceAllocationReportRequest
 import com.ampairs.sequence.sync.SequenceSyncDelegate
+import com.ampairs.sync.db.SyncPersistStatus
 import com.ampairs.unit.data.db.entity.UnitConversionEntity
 import com.ampairs.unit.data.db.entity.toEntity
 import com.ampairs.unit.data.repository.UnitRepository
@@ -34,7 +35,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 /** Behaviour of single delegates that [SyncDelegateContractTest] does not cover. */
 class SyncDelegateDetailsTest {
@@ -171,11 +175,13 @@ class SyncDelegateDetailsTest {
     private val refused = mutableSetOf<String>()
     private var duringUpload: suspend () -> kotlin.Unit = {}
     private val deletedOnServer = mutableListOf<String>()
+    private val uploads = mutableListOf<String>()
     private val fileApi = object : FileApiService by unused() {
         override suspend fun upload(
             entityType: FileEntityType, entityUid: String, localUid: String, fileName: String,
             contentType: String, imageData: ByteArray, isPrimary: Boolean,
         ): Result<EntityImageApiModel> {
+            uploads += localUid
             duringUpload()
             return if (localUid in refused) Result.failure(Exception("refused"))
             else Result.success(EntityImageApiModel(uid = localUid, imageUrl = "https://img/$localUid"))
@@ -240,5 +246,114 @@ class SyncDelegateDetailsTest {
         fileDelegate.pushPendingToServer()
 
         assertEquals(listOf("F"), deletedOnServer)
+    }
+
+    // ---- files: the app was closed during the upload ----------------------------------------------
+
+    /** What an upload leaves behind when the app is closed before the server answers. */
+    private suspend fun saveInterruptedFile(uid: String) {
+        saveFile(uid)
+        db.fileDao().updateUploadStatus(uid, "UPLOADING")
+    }
+
+    private suspend fun uploadStatus(uid: String) = db.fileDao().getByUid(uid)?.uploadStatus
+
+    @Test
+    fun `an interrupted upload is sent by the next push`() = runBlocking {
+        saveInterruptedFile("F")
+
+        assertIs<SyncResult.Success>(fileDelegate.pushPendingToServer())
+
+        assertEquals(listOf("F"), uploads)
+        assertEquals("COMPLETED" to 1, db.fileDao().getByUid("F")?.let { it.uploadStatus to it.synced })
+    }
+
+    @Test
+    fun `an interrupted upload that is refused fails and is retried`() = runBlocking {
+        saveInterruptedFile("F")
+        refused += "F"
+
+        assertIs<SyncResult.Failure>(fileDelegate.pushPendingToServer())
+        assertEquals("FAILED", uploadStatus("F"))
+
+        refused.clear()
+        assertIs<SyncResult.Success>(fileDelegate.pushPendingToServer())
+        assertEquals("COMPLETED", uploadStatus("F"))
+    }
+
+    @Test
+    fun `a file deleted after its upload was interrupted is deleted and not uploaded`() = runBlocking {
+        saveInterruptedFile("F")
+        db.fileDao().softDelete("F")
+
+        assertIs<SyncResult.Success>(fileDelegate.pushPendingToServer())
+
+        assertEquals(emptyList(), uploads)
+        assertEquals(listOf("F"), deletedOnServer)
+    }
+
+    private fun withFileSync(block: suspend (CentralSyncService) -> kotlin.Unit) = runBlocking {
+        val service = CentralSyncService().apply { setDelegates { mapOf(SyncEntity.FILE to fileDelegate) } }
+        try {
+            service.start(db.syncStateDao())
+            block(service)
+        } finally {
+            service.stop()
+        }
+    }
+
+    private suspend fun eventually(condition: suspend () -> Boolean) = withTimeout(5_000) {
+        while (!condition()) delay(10)
+    }
+
+    @Test
+    fun `a file whose pending push was already forgotten is sent when the app starts`() {
+        runBlocking {
+            saveInterruptedFile("F")
+            // Earlier versions found nothing to send after the restart and recorded a successful push.
+            db.syncStateDao().completePush(SyncEntity.FILE, request = null, now = 1)
+        }
+        withFileSync {
+            eventually { uploadStatus("F") == "COMPLETED" }
+            assertEquals(listOf("F"), uploads)
+        }
+    }
+
+    @Test
+    fun `an unconfirmed delete of an interrupted upload is sent again when the app starts`() {
+        runBlocking {
+            saveInterruptedFile("F")
+            db.fileDao().softDelete("F")
+            refused += "F"
+            fileDelegate.pushPendingToServer()
+            db.syncStateDao().completePush(SyncEntity.FILE, request = null, now = 1)
+            refused.clear()
+        }
+        withFileSync { eventually { deletedOnServer == listOf("F") } }
+    }
+
+    @Test
+    fun `a file is uploaded once when a second push is requested during its upload`() {
+        val uploadStarted = CompletableDeferred<kotlin.Unit>()
+        val serverAnswers = CompletableDeferred<kotlin.Unit>()
+        duringUpload = {
+            uploadStarted.complete(kotlin.Unit)
+            serverAnswers.await()
+        }
+        withFileSync { service ->
+            saveFile("F")
+            service.markPendingPush(SyncEntity.FILE)
+            uploadStarted.await()
+            service.markPendingPush(SyncEntity.FILE)
+            service.emit(SyncEvent.TriggerPush(SyncEntity.FILE))
+            delay(300)
+            assertEquals(listOf("F"), uploads)
+
+            serverAnswers.complete(kotlin.Unit)
+            eventually { db.syncStateDao().getAll().single().statusName == SyncPersistStatus.IDLE }
+            delay(300)
+            assertEquals(listOf("F"), uploads)
+            assertEquals("COMPLETED", uploadStatus("F"))
+        }
     }
 }
