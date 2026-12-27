@@ -64,7 +64,7 @@ class InvoiceRepository(
     /**
      * Bridge a local billed/un-billed transition — or a billed-amount edit — to downstream listeners
      * (spec 013, R9). A saved invoice counts as billed (post the receivable) unless it's an explicit
-     * DRAFT — the app saves invoices as NEW, so gating on INVOICEED would never fire. Re-posting is
+     * DRAFT — the app saves invoices as NEW, so gating on INVOICED would never fire. Re-posting is
      * idempotent (deterministic LDG_<uid>), so an amount change refreshes the receivable.
      */
     private suspend fun notifyFinalizationChange(previousStatus: String?, previousTotal: Double?, entity: InvoiceEntity) {

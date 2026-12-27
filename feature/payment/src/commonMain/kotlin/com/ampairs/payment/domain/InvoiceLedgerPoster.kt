@@ -29,7 +29,7 @@ class InvoiceLedgerPoster(
 
     /**
      * A saved invoice is a real sale (post the receivable) unless it's an explicit DRAFT. The mobile
-     * app has no "finalize to INVOICEED" step — invoices are saved as NEW — so gating on a single
+     * app has no "finalize to INVOICED" step — invoices are saved as NEW — so gating on a single
      * finalized status would never post. Blank status is treated as draft (don't post).
      */
     private fun isBilled(status: String): Boolean =
