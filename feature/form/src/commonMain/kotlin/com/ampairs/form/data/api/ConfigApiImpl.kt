@@ -90,7 +90,7 @@ class ConfigApiImpl(
 
 /** Push body matching the backend `FormSchemaRequest` (snake_case, optimistic `base_version`). */
 @Serializable
-private data class FormSchemaPushRequest(
+data class FormSchemaPushRequest(
     @SerialName("entity_type") val entityType: String,
     @SerialName("base_version") val baseVersion: Long?,
     val sections: List<FormSection>,

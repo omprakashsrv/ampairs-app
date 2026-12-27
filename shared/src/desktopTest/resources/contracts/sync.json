@@ -1,0 +1,1806 @@
+{
+  "endpoints" : {
+    "GET /analytics/v1/forecasts/sync" : {
+      "response" : "analytics.DemandForecastResponse (out)"
+    },
+    "GET /customer/v1/customers/sync" : {
+      "response" : "customer.CustomerResponse (out)"
+    },
+    "GET /customer/v1/groups/sync" : {
+      "response" : "customer.CustomerGroupResponse (out)"
+    },
+    "GET /customer/v1/types/sync" : {
+      "response" : "customer.CustomerTypeResponse (out)"
+    },
+    "GET /form/v1/config/schema/sync" : {
+      "response" : "form.FormSchemaResponse (out)"
+    },
+    "GET /inventory/v1/items/sync" : {
+      "response" : "inventory.InventoryItemSyncResponse (out)"
+    },
+    "GET /inventory/v1/transactions/sync" : {
+      "response" : "inventory.InventoryTransactionSyncResponse (out)"
+    },
+    "GET /invoice/v1/invoices/sync" : {
+      "response" : "invoice.InvoiceResponse (out)"
+    },
+    "GET /notification/v1/notifications/feed/sync" : {
+      "response" : "notification.NotificationLogResponse (out)"
+    },
+    "GET /order/v1/orders/sync" : {
+      "response" : "order.OrderResponse (out)"
+    },
+    "GET /payment/v1/adjustments/sync" : {
+      "response" : "payment.AdjustmentVoucherResponse (out)"
+    },
+    "GET /payment/v1/allocations/sync" : {
+      "response" : "payment.PaymentAllocationResponse (out)"
+    },
+    "GET /payment/v1/ledger-entries/sync" : {
+      "response" : "payment.LedgerEntryResponse (out)"
+    },
+    "GET /payment/v1/party-balances/sync" : {
+      "response" : "payment.PartyBalanceResponse (out)"
+    },
+    "GET /payment/v1/vouchers/sync" : {
+      "response" : "payment.PaymentVoucherResponse (out)"
+    },
+    "GET /pricing/v1/geo-zones/sync" : {
+      "response" : "pricing.GeoZoneResponse (out)"
+    },
+    "GET /pricing/v1/offers/sync" : {
+      "response" : "pricing.OfferResponse (out)"
+    },
+    "GET /pricing/v1/price-lists/items/sync" : {
+      "response" : "pricing.PriceListItemResponse (out)"
+    },
+    "GET /pricing/v1/price-lists/sync" : {
+      "response" : "pricing.PriceListResponse (out)"
+    },
+    "GET /printing/v1/templates/sync" : {
+      "response" : "printing.PrintTemplateResponse (out)"
+    },
+    "GET /product/v1/products/brands/sync" : {
+      "response" : "product.ProductBrandResponse (out)"
+    },
+    "GET /product/v1/products/categories/sync" : {
+      "response" : "product.ProductCategoryResponse (out)"
+    },
+    "GET /product/v1/products/groups/sync" : {
+      "response" : "product.ProductGroupResponse (out)"
+    },
+    "GET /product/v1/products/sub-categories/sync" : {
+      "response" : "product.ProductSubCategoryResponse (out)"
+    },
+    "GET /product/v1/products/sync" : {
+      "response" : "product.ProductResponse (out)"
+    },
+    "GET /product/v1/standard-costs/sync" : {
+      "response" : "product.ProductStandardCostResponse (out)"
+    },
+    "GET /purchase/v1/purchases/sync" : {
+      "response" : "purchase.PurchaseResponse (out)"
+    },
+    "GET /sequence/v1/definitions/sync" : {
+      "response" : "sequence.SequenceDefinitionResponse (out)"
+    },
+    "GET /setting/v1/settings/sync" : {
+      "response" : "setting.SettingResponse (out)"
+    },
+    "GET /supplier/v1/suppliers/sync" : {
+      "response" : "supplier.SupplierResponse (out)"
+    },
+    "GET /unit/v1/units/sync" : {
+      "response" : "unit.UnitResponse (out)"
+    },
+    "GET /v1/store/{slug}/products/sync" : {
+      "response" : "ecom.SyncPage (out)"
+    },
+    "POST /customer/v1/customers/sync" : {
+      "request" : "[customer.CustomerUpdateRequest (in)]",
+      "response" : "[customer.CustomerResponse (out)]"
+    },
+    "POST /customer/v1/groups/sync" : {
+      "request" : "[customer.CustomerGroupUpdateRequest (in)]",
+      "response" : "[customer.CustomerGroupResponse (out)]"
+    },
+    "POST /customer/v1/types/sync" : {
+      "request" : "[customer.CustomerTypeUpdateRequest (in)]",
+      "response" : "[customer.CustomerTypeResponse (out)]"
+    },
+    "POST /form/v1/config/schema/sync" : {
+      "request" : "[form.FormSchemaRequest (in)]",
+      "response" : "[form.FormSchemaResponse (out)]"
+    },
+    "POST /inventory/v1/items/sync" : {
+      "request" : "[inventory.InventoryItemSyncRequest (in)]",
+      "response" : "[inventory.InventoryItemSyncResponse (out)]"
+    },
+    "POST /inventory/v1/transactions/sync" : {
+      "request" : "[inventory.InventoryTransactionSyncRequest (in)]",
+      "response" : "[inventory.InventoryTransactionSyncResponse (out)]"
+    },
+    "POST /invoice/v1/invoices/sync" : {
+      "request" : "[invoice.InvoiceUpdateRequest (in)]",
+      "response" : "[invoice.InvoiceResponse (out)]"
+    },
+    "POST /notification/v1/notifications/feed/sync" : {
+      "request" : "[notification.NotificationLogRequest (in)]",
+      "response" : "[notification.NotificationLogResponse (out)]"
+    },
+    "POST /order/v1/orders/sync" : {
+      "request" : "[order.OrderUpdateRequest (in)]",
+      "response" : "[order.OrderResponse (out)]"
+    },
+    "POST /payment/v1/adjustments/sync" : {
+      "request" : "[payment.AdjustmentVoucherRequest (in)]",
+      "response" : "[payment.AdjustmentVoucherResponse (out)]"
+    },
+    "POST /payment/v1/allocations/sync" : {
+      "request" : "[payment.PaymentAllocationRequest (in)]",
+      "response" : "[payment.PaymentAllocationResponse (out)]"
+    },
+    "POST /payment/v1/ledger-entries/sync" : {
+      "request" : "[payment.LedgerEntryRequest (in)]",
+      "response" : "[payment.LedgerEntryResponse (out)]"
+    },
+    "POST /payment/v1/party-balances/sync" : {
+      "request" : "[payment.PartyBalanceRequest (in)]",
+      "response" : "[payment.PartyBalanceResponse (out)]"
+    },
+    "POST /payment/v1/vouchers/sync" : {
+      "request" : "[payment.PaymentVoucherRequest (in)]",
+      "response" : "[payment.PaymentVoucherResponse (out)]"
+    },
+    "POST /pricing/v1/geo-zones/sync" : {
+      "request" : "[pricing.GeoZoneRequest (in)]",
+      "response" : "[pricing.GeoZoneResponse (out)]"
+    },
+    "POST /pricing/v1/offers/sync" : {
+      "request" : "[pricing.OfferRequest (in)]",
+      "response" : "[pricing.OfferResponse (out)]"
+    },
+    "POST /pricing/v1/price-lists/items/sync" : {
+      "request" : "[pricing.PriceListItemRequest (in)]",
+      "response" : "[pricing.PriceListItemResponse (out)]"
+    },
+    "POST /pricing/v1/price-lists/sync" : {
+      "request" : "[pricing.PriceListRequest (in)]",
+      "response" : "[pricing.PriceListResponse (out)]"
+    },
+    "POST /printing/v1/templates/sync" : {
+      "request" : "[printing.PrintTemplateRequest (in)]",
+      "response" : "[printing.PrintTemplateResponse (out)]"
+    },
+    "POST /product/v1/products/brands/sync" : {
+      "request" : "[product.ProductBrandRequest (in)]",
+      "response" : "[product.ProductBrandResponse (out)]"
+    },
+    "POST /product/v1/products/categories/sync" : {
+      "request" : "[product.ProductCategoryRequest (in)]",
+      "response" : "[product.ProductCategoryResponse (out)]"
+    },
+    "POST /product/v1/products/groups/sync" : {
+      "request" : "[product.ProductGroupRequest (in)]",
+      "response" : "[product.ProductGroupResponse (out)]"
+    },
+    "POST /product/v1/products/sub-categories/sync" : {
+      "request" : "[product.ProductSubCategoryRequest (in)]",
+      "response" : "[product.ProductSubCategoryResponse (out)]"
+    },
+    "POST /product/v1/products/sync" : {
+      "request" : "[product.ProductRequest (in)]",
+      "response" : "[product.ProductResponse (out)]"
+    },
+    "POST /product/v1/standard-costs/sync" : {
+      "request" : "[product.ProductStandardCostRequest (in)]",
+      "response" : "[product.ProductStandardCostResponse (out)]"
+    },
+    "POST /purchase/v1/purchases/sync" : {
+      "request" : "[purchase.PurchaseUpdateRequest (in)]",
+      "response" : "[purchase.PurchaseResponse (out)]"
+    },
+    "POST /sequence/v1/definitions/sync" : {
+      "request" : "[sequence.SequenceDefinitionRequest (in)]",
+      "response" : "[sequence.SequenceDefinitionResponse (out)]"
+    },
+    "POST /setting/v1/settings/sync" : {
+      "request" : "[setting.SettingRequest (in)]",
+      "response" : "[setting.SettingResponse (out)]"
+    },
+    "POST /subscription/v1/subscriptions/sync" : {
+      "request" : "subscription.SyncSubscriptionRequest (in)",
+      "response" : "subscription.SyncSubscriptionResponse (out)"
+    },
+    "POST /supplier/v1/suppliers/sync" : {
+      "request" : "[supplier.SupplierUpdateRequest (in)]",
+      "response" : "[supplier.SupplierResponse (out)]"
+    },
+    "POST /unit/v1/units/sync" : {
+      "request" : "[unit.UnitRequest (in)]",
+      "response" : "[unit.UnitResponse (out)]"
+    }
+  },
+  "types" : {
+    "analytics.DemandForecastResponse (out)" : {
+      "active" : "boolean",
+      "confidence" : "string",
+      "generated_at" : "string",
+      "horizon" : "integer",
+      "mean_qty" : "number",
+      "method" : "string",
+      "period_start" : "string",
+      "product_id" : "string",
+      "std_dev_qty" : "number",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "core.Address (in)" : {
+      "address" : "string? = null",
+      "attention" : "string? = null",
+      "city" : "string? = null",
+      "country" : "string? = null",
+      "phone" : "string? = null",
+      "pincode" : "string? = null",
+      "state" : "string? = null",
+      "street" : "string? = null",
+      "street2" : "string? = null"
+    },
+    "core.Address (out)" : {
+      "address" : "string?",
+      "attention" : "string?",
+      "city" : "string?",
+      "country" : "string?",
+      "phone" : "string?",
+      "pincode" : "string?",
+      "state" : "string?",
+      "street" : "string?",
+      "street2" : "string?"
+    },
+    "core.MoneyDto (out)" : {
+      "amount_minor" : "integer",
+      "currency" : "string"
+    },
+    "customer.CustomerGroupResponse (out)" : {
+      "active" : "boolean",
+      "created_at" : "string?",
+      "default_discount_percentage" : "number",
+      "description" : "string?",
+      "display_order" : "integer",
+      "group_code" : "string",
+      "metadata" : "string?",
+      "name" : "string",
+      "priority_level" : "integer",
+      "ref_id" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "customer.CustomerGroupUpdateRequest (in)" : {
+      "active" : "boolean? = null",
+      "default_discount_percentage" : "number? = null",
+      "description" : "string? = null",
+      "display_order" : "integer? = null",
+      "group_code" : "string? = null",
+      "metadata" : "string? = null",
+      "name" : "string? = null",
+      "priority_level" : "integer? = null",
+      "ref_id" : "string? = null",
+      "uid" : "string? = null"
+    },
+    "customer.CustomerResponse (out)" : {
+      "address" : "string?",
+      "attributes" : "{any}?",
+      "billing_address" : "core.Address (out)",
+      "city" : "string",
+      "country" : "string",
+      "country_code" : "integer",
+      "created_at" : "string?",
+      "credit_days" : "integer",
+      "credit_limit" : "number",
+      "customer_group" : "string",
+      "customer_type" : "string",
+      "email" : "string?",
+      "gst_number" : "string?",
+      "landline" : "string",
+      "latitude" : "number?",
+      "longitude" : "number?",
+      "name" : "string",
+      "outstanding_amount" : "number",
+      "pan_number" : "string?",
+      "phone" : "string",
+      "pincode" : "string?",
+      "ref_id" : "string?",
+      "shipping_address" : "core.Address (out)",
+      "state" : "string?",
+      "status" : "string",
+      "street" : "string",
+      "street2" : "string",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "customer.CustomerTypeResponse (out)" : {
+      "active" : "boolean",
+      "created_at" : "string?",
+      "default_credit_days" : "integer",
+      "default_credit_limit" : "number",
+      "description" : "string?",
+      "display_order" : "integer",
+      "metadata" : "string?",
+      "name" : "string",
+      "type_code" : "string",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "customer.CustomerTypeUpdateRequest (in)" : {
+      "active" : "boolean? = null",
+      "default_credit_days" : "integer? = null",
+      "default_credit_limit" : "number? = null",
+      "description" : "string? = null",
+      "display_order" : "integer? = null",
+      "metadata" : "string? = null",
+      "name" : "string? = null",
+      "type_code" : "string? = null",
+      "uid" : "string? = null"
+    },
+    "customer.CustomerUpdateRequest (in)" : {
+      "active" : "boolean? = true",
+      "address" : "string? = null",
+      "attributes" : "{any}? = null",
+      "billing_address" : "core.Address (in)? = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "business_name" : "string? = null",
+      "city" : "string? = null",
+      "company_id" : "string? = null",
+      "country" : "string? = \"India\"",
+      "country_code" : "integer? = 91",
+      "credit_days" : "integer? = null",
+      "credit_limit" : "number? = null",
+      "customer_group" : "string? = null",
+      "customer_number" : "string? = null",
+      "customer_type" : "string? = null",
+      "email" : "string? = null",
+      "gst_number" : "string? = null",
+      "gstin" : "string? = null",
+      "landline" : "string? = null",
+      "latitude" : "number? = null",
+      "longitude" : "number? = null",
+      "name" : "string required",
+      "pan_number" : "string? = null",
+      "phone" : "string? = null",
+      "pincode" : "string? = null",
+      "ref_id" : "string? = null",
+      "shipping_address" : "core.Address (in)? = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "soft_deleted" : "boolean? = false",
+      "state" : "string? = null",
+      "status" : "string? = null",
+      "street" : "string? = null",
+      "street2" : "string? = null",
+      "uid" : "string? = null"
+    },
+    "ecom.ProductSyncItem (out)" : {
+      "brand" : "string?",
+      "category" : "string?",
+      "description" : "string?",
+      "image_urls" : "[string]",
+      "is_visible" : "boolean",
+      "mrp" : "number?",
+      "name" : "string",
+      "price" : "number",
+      "stock_quantity" : "integer",
+      "stock_status" : "enum(IN_STOCK|LIMITED|OUT_OF_STOCK)",
+      "subcategory" : "string?",
+      "uid" : "string",
+      "unit" : "string?",
+      "updated_at" : "string?"
+    },
+    "ecom.SyncPage (out)" : {
+      "has_more" : "boolean",
+      "items" : "[ecom.ProductSyncItem (out)]",
+      "next_since" : "string",
+      "page" : "integer",
+      "size" : "integer",
+      "total_changes" : "integer"
+    },
+    "file.FileResponse (out)" : {
+      "bucket" : "string",
+      "download_url" : "string",
+      "id" : "string",
+      "name" : "string",
+      "object_key" : "string",
+      "ref_id" : "string?"
+    },
+    "form.FormFieldDto (in)" : {
+      "data_type" : "string? = null",
+      "default_value" : "string? = null",
+      "display_name" : "string required",
+      "display_order" : "integer? = 0",
+      "dynamic_source_key" : "string? = null",
+      "enabled" : "boolean? = true",
+      "enum_values" : "[string]? = null",
+      "field_key" : "string required",
+      "help_text" : "string? = null",
+      "mandatory" : "boolean? = false",
+      "option_source" : "string? = null",
+      "placeholder" : "string? = null",
+      "section_uid" : "string required",
+      "source" : "string? = null",
+      "uid" : "string? = null",
+      "validation_rules" : "[form.ValidationRule (in)]? = null",
+      "visible" : "boolean? = true",
+      "widget_key" : "string? = null"
+    },
+    "form.FormFieldDto (out)" : {
+      "data_type" : "string?",
+      "default_value" : "string?",
+      "display_name" : "string",
+      "display_order" : "integer?",
+      "dynamic_source_key" : "string?",
+      "enabled" : "boolean?",
+      "enum_values" : "[string]?",
+      "field_key" : "string",
+      "help_text" : "string?",
+      "mandatory" : "boolean?",
+      "option_source" : "string?",
+      "placeholder" : "string?",
+      "section_uid" : "string",
+      "source" : "string?",
+      "uid" : "string?",
+      "validation_rules" : "[form.ValidationRule (out)]?",
+      "visible" : "boolean?",
+      "widget_key" : "string?"
+    },
+    "form.FormSchemaRequest (in)" : {
+      "base_version" : "integer? = null",
+      "entity_type" : "string required",
+      "fields" : "[form.FormFieldDto (in)] = []",
+      "sections" : "[form.FormSectionDto (in)] = []"
+    },
+    "form.FormSchemaResponse (out)" : {
+      "entity_type" : "string",
+      "fields" : "[form.FormFieldDto (out)]",
+      "last_updated" : "string?",
+      "sections" : "[form.FormSectionDto (out)]",
+      "uid" : "string",
+      "version" : "integer"
+    },
+    "form.FormSectionDto (in)" : {
+      "display_order" : "integer? = 0",
+      "name" : "string required",
+      "uid" : "string? = null",
+      "visible" : "boolean? = true"
+    },
+    "form.FormSectionDto (out)" : {
+      "display_order" : "integer?",
+      "name" : "string",
+      "uid" : "string?",
+      "visible" : "boolean?"
+    },
+    "form.ValidationRule (in)" : {
+      "kind" : "enum(email|phone|gstin|pan|url|numeric)? = null",
+      "max" : "integer? = null",
+      "max_value" : "number? = null",
+      "min" : "integer? = null",
+      "min_value" : "number? = null",
+      "type" : "enum(required|length_range|number_range|format|allowed_choices) required",
+      "values" : "[string]? = null"
+    },
+    "form.ValidationRule (out)" : {
+      "kind" : "enum(email|phone|gstin|pan|url|numeric)?",
+      "max" : "integer?",
+      "max_value" : "number?",
+      "min" : "integer?",
+      "min_value" : "number?",
+      "type" : "enum(required|length_range|number_range|format|allowed_choices)",
+      "values" : "[string]?"
+    },
+    "inventory.InventoryItemSyncRequest (in)" : {
+      "cost_price" : "number? = null",
+      "current_stock" : "number? = null",
+      "is_active" : "boolean = true",
+      "mrp" : "number? = null",
+      "name" : "string = \"\"",
+      "product_id" : "string? = null",
+      "product_variant_id" : "string? = null",
+      "reorder_level" : "number? = null",
+      "reserved_stock" : "number? = null",
+      "selling_price" : "number? = null",
+      "sku" : "string? = null",
+      "uid" : "string = \"\"",
+      "unit_id" : "string? = null",
+      "warehouse_id" : "string? = null"
+    },
+    "inventory.InventoryItemSyncResponse (out)" : {
+      "available_stock" : "number",
+      "cost_price" : "number",
+      "created_at" : "string?",
+      "current_stock" : "number",
+      "is_active" : "boolean",
+      "mrp" : "number",
+      "name" : "string",
+      "product_id" : "string?",
+      "product_variant_id" : "string?",
+      "reorder_level" : "number",
+      "reserved_stock" : "number",
+      "selling_price" : "number",
+      "sku" : "string?",
+      "uid" : "string",
+      "unit_id" : "string?",
+      "updated_at" : "string?",
+      "warehouse_id" : "string?"
+    },
+    "inventory.InventoryTransactionSyncRequest (in)" : {
+      "inventory_item_id" : "string = \"\"",
+      "notes" : "string? = null",
+      "quantity" : "number = 0",
+      "reference_number" : "string? = null",
+      "source_id" : "string? = null",
+      "source_line_uid" : "string? = null",
+      "source_type" : "string? = null",
+      "transaction_date" : "string? = null",
+      "transaction_reason" : "string = \"\"",
+      "transaction_type" : "string = \"\"",
+      "uid" : "string = \"\"",
+      "unit_cost" : "number? = null",
+      "warehouse_id" : "string? = null"
+    },
+    "inventory.InventoryTransactionSyncResponse (out)" : {
+      "balance_after" : "number",
+      "created_at" : "string?",
+      "inventory_item_id" : "string",
+      "notes" : "string?",
+      "performed_by" : "string?",
+      "quantity" : "number",
+      "reference_number" : "string?",
+      "source_id" : "string?",
+      "source_line_uid" : "string?",
+      "source_type" : "string?",
+      "total_cost" : "number",
+      "transaction_date" : "string",
+      "transaction_number" : "string",
+      "transaction_reason" : "string",
+      "transaction_type" : "string",
+      "uid" : "string",
+      "unit_cost" : "number",
+      "updated_at" : "string?",
+      "warehouse_id" : "string"
+    },
+    "invoice.Discount (in)" : {
+      "percent" : "number required",
+      "value" : "number required"
+    },
+    "invoice.Discount (out)" : {
+      "percent" : "number",
+      "value" : "number"
+    },
+    "invoice.InvoiceItemRequest (in)" : {
+      "active" : "boolean = true",
+      "applied_tier_min_qty" : "number? = null",
+      "base_price" : "number = 0.0",
+      "base_quantity" : "number = 0.0",
+      "below_moq" : "boolean? = null",
+      "currency" : "string? = null",
+      "description" : "string = \"\"",
+      "discount" : "[invoice.Discount (in)]? = null",
+      "dp" : "number = 0.0",
+      "id" : "string = \"\"",
+      "invoice_id" : "string = \"\"",
+      "item_no" : "integer = 0",
+      "matched_price_list_uid" : "string? = null",
+      "mrp" : "number = 0.0",
+      "price" : "number = 0.0",
+      "price_source" : "string? = null",
+      "product_id" : "string = \"\"",
+      "product_price" : "number = 0.0",
+      "quantity" : "number = 0.0",
+      "resolved_unit_price_minor" : "integer? = null",
+      "soft_deleted" : "boolean = false",
+      "tax_code" : "string = \"\"",
+      "tax_infos" : "[invoice.TaxInfo (in)] = []",
+      "total_cost" : "number = 0.0",
+      "total_tax" : "number = 0.0",
+      "unit_id" : "string = \"\"",
+      "variant_sku" : "string? = null"
+    },
+    "invoice.InvoiceItemResponse (out)" : {
+      "active" : "boolean",
+      "applied_tier_min_qty" : "number?",
+      "base_price" : "number",
+      "base_quantity" : "number",
+      "below_moq" : "boolean?",
+      "currency" : "string?",
+      "description" : "string",
+      "discount" : "[invoice.Discount (out)]?",
+      "dp" : "number",
+      "id" : "string",
+      "invoice_id" : "string",
+      "item_no" : "integer",
+      "matched_price_list_uid" : "string?",
+      "mrp" : "number",
+      "price" : "number",
+      "price_source" : "string?",
+      "product_id" : "string",
+      "product_price" : "number",
+      "quantity" : "number",
+      "resolved_unit_price_minor" : "integer?",
+      "soft_deleted" : "boolean",
+      "tax_code" : "string",
+      "tax_infos" : "[invoice.TaxInfo (out)]",
+      "total_cost" : "number",
+      "total_tax" : "number",
+      "unit_id" : "string",
+      "variant_sku" : "string?"
+    },
+    "invoice.InvoiceResponse (out)" : {
+      "active" : "boolean",
+      "base_price" : "number",
+      "billing_address" : "core.Address (out)",
+      "created_at" : "string?",
+      "customer_gst" : "string",
+      "customer_id" : "string?",
+      "customer_name" : "string?",
+      "customer_phone" : "string?",
+      "discount" : "[invoice.Discount (out)]?",
+      "id" : "string",
+      "invoice_date" : "string",
+      "invoice_items" : "[invoice.InvoiceItemResponse (out)]",
+      "invoice_number" : "string",
+      "order_ref_id" : "string?",
+      "overall_discount_mode" : "string",
+      "place_of_supply" : "string",
+      "price_mode" : "string",
+      "ref_id" : "string?",
+      "seller_address" : "string?",
+      "seller_gst" : "string?",
+      "seller_name" : "string?",
+      "seller_place_of_supply" : "string?",
+      "sequence_number" : "integer",
+      "series" : "string",
+      "shipping_address" : "core.Address (out)",
+      "soft_deleted" : "boolean",
+      "status" : "enum(DRAFT|NEW|INVOICED)",
+      "tax_infos" : "[invoice.TaxInfo (out)]",
+      "total_cost" : "number",
+      "total_items" : "integer",
+      "total_quantity" : "number",
+      "total_tax" : "number",
+      "updated_at" : "string?"
+    },
+    "invoice.InvoiceUpdateRequest (in)" : {
+      "base_price" : "number = 0.0",
+      "billing_address" : "core.Address (in) = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "customer_gst" : "string = \"\"",
+      "customer_id" : "string? = null",
+      "customer_name" : "string? = null",
+      "customer_phone" : "string? = null",
+      "discount" : "[invoice.Discount (in)]? = null",
+      "id" : "string = \"\"",
+      "invoice_date" : "string? = null",
+      "invoice_items" : "[invoice.InvoiceItemRequest (in)] = []",
+      "invoice_number" : "string = \"\"",
+      "order_ref_id" : "string? = null",
+      "overall_discount_mode" : "string = \"POST_TAX_REDUCTION\"",
+      "place_of_supply" : "string = \"\"",
+      "price_mode" : "string = \"TAX_EXCLUSIVE\"",
+      "ref_id" : "string? = null",
+      "seller_address" : "string? = null",
+      "seller_gst" : "string? = null",
+      "seller_name" : "string? = null",
+      "seller_place_of_supply" : "string? = null",
+      "sequence_number" : "integer = 0",
+      "series" : "string = \"INV\"",
+      "shipping_address" : "core.Address (in) = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "status" : "enum(DRAFT|NEW|INVOICED) = \"DRAFT\"",
+      "tax_infos" : "[invoice.TaxInfo (in)] = []",
+      "total_cost" : "number = 0.0",
+      "total_items" : "integer = 0",
+      "total_quantity" : "number = 0.0",
+      "total_tax" : "number = 0.0"
+    },
+    "invoice.TaxInfo (in)" : {
+      "formatted_name" : "string = \"\"",
+      "id" : "string = \"\"",
+      "name" : "string = \"\"",
+      "percentage" : "number = 0.0",
+      "tax_spec" : "string = \"\"",
+      "value" : "number = 0.0"
+    },
+    "invoice.TaxInfo (out)" : {
+      "formatted_name" : "string",
+      "id" : "string",
+      "name" : "string",
+      "percentage" : "number",
+      "tax_spec" : "string",
+      "value" : "number"
+    },
+    "notification.NotificationLogRequest (in)" : {
+      "active" : "boolean = true",
+      "body" : "string = \"\"",
+      "data_payload" : "string? = null",
+      "id" : "string required",
+      "read" : "boolean = false",
+      "title" : "string = \"\"",
+      "type" : "string = \"\""
+    },
+    "notification.NotificationLogResponse (out)" : {
+      "active" : "boolean",
+      "body" : "string",
+      "data_payload" : "string?",
+      "id" : "string",
+      "read" : "boolean",
+      "title" : "string",
+      "type" : "string",
+      "updated_at" : "string?"
+    },
+    "order.Discount (in)" : {
+      "percent" : "number required",
+      "value" : "number required"
+    },
+    "order.Discount (out)" : {
+      "percent" : "number",
+      "value" : "number"
+    },
+    "order.OrderItemRequest (in)" : {
+      "active" : "boolean = true",
+      "applied_tier_min_qty" : "number? = null",
+      "base_price" : "number = 0.0",
+      "base_quantity" : "number = 0.0",
+      "below_moq" : "boolean? = null",
+      "currency" : "string? = null",
+      "description" : "string = \"\"",
+      "discount" : "[order.Discount (in)]? = null",
+      "dp" : "number = 0.0",
+      "id" : "string = \"\"",
+      "item_no" : "integer = 0",
+      "matched_price_list_uid" : "string? = null",
+      "mrp" : "number = 0.0",
+      "order_id" : "string = \"\"",
+      "price" : "number = 0.0",
+      "price_source" : "string? = null",
+      "product_id" : "string = \"\"",
+      "product_price" : "number = 0.0",
+      "quantity" : "number = 0.0",
+      "resolved_unit_price_minor" : "integer? = null",
+      "soft_deleted" : "boolean = false",
+      "tax_code" : "string = \"\"",
+      "tax_infos" : "[order.TaxInfo (in)] = []",
+      "total_cost" : "number = 0.0",
+      "total_tax" : "number = 0.0",
+      "unit_id" : "string = \"\"",
+      "variant_sku" : "string? = null"
+    },
+    "order.OrderItemResponse (out)" : {
+      "active" : "boolean",
+      "applied_tier_min_qty" : "number?",
+      "base_price" : "number",
+      "base_quantity" : "number",
+      "below_moq" : "boolean?",
+      "currency" : "string?",
+      "description" : "string",
+      "discount" : "[order.Discount (out)]?",
+      "dp" : "number",
+      "id" : "string",
+      "item_no" : "integer",
+      "matched_price_list_uid" : "string?",
+      "mrp" : "number",
+      "order_id" : "string",
+      "price" : "number",
+      "price_source" : "string?",
+      "product_id" : "string",
+      "product_price" : "number",
+      "quantity" : "number",
+      "resolved_unit_price_minor" : "integer?",
+      "soft_deleted" : "boolean",
+      "tax_code" : "string",
+      "tax_infos" : "[order.TaxInfo (out)]",
+      "total_cost" : "number",
+      "total_tax" : "number",
+      "unit_id" : "string",
+      "variant_sku" : "string?"
+    },
+    "order.OrderResponse (out)" : {
+      "active" : "boolean",
+      "base_price" : "number",
+      "billing_address" : "core.Address (out)",
+      "created_at" : "string?",
+      "customer_gst" : "string",
+      "customer_id" : "string?",
+      "customer_name" : "string?",
+      "customer_phone" : "string?",
+      "discount" : "[order.Discount (out)]?",
+      "id" : "string",
+      "invoice_ref_id" : "string?",
+      "is_walk_in" : "boolean",
+      "order_date" : "string",
+      "order_items" : "[order.OrderItemResponse (out)]",
+      "order_number" : "string",
+      "overall_discount_mode" : "string",
+      "place_of_supply" : "string",
+      "price_mode" : "string",
+      "seller_address" : "string?",
+      "seller_gst" : "string?",
+      "seller_name" : "string?",
+      "seller_place_of_supply" : "string?",
+      "shipping_address" : "core.Address (out)",
+      "soft_deleted" : "boolean",
+      "status" : "enum(DRAFT|NEW|ORDERED|CONFIRMED|PROCESSING|SHIPPED|OUT_FOR_DELIVERY|DELIVERED|CANCELLED|REFUNDED|PENDING_MERCHANT_REVIEW|INVOICED)",
+      "tax_infos" : "[order.TaxInfo (out)]",
+      "total_cost" : "number",
+      "total_items" : "integer",
+      "total_quantity" : "number",
+      "total_tax" : "number",
+      "updated_at" : "string?"
+    },
+    "order.OrderUpdateRequest (in)" : {
+      "base_price" : "number = 0.0",
+      "billing_address" : "core.Address (in) = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "customer_gst" : "string = \"\"",
+      "customer_id" : "string? = null",
+      "customer_name" : "string? = null",
+      "customer_phone" : "string? = null",
+      "discount" : "[order.Discount (in)]? = null",
+      "id" : "string = \"\"",
+      "invoice_ref_id" : "string = \"\"",
+      "is_walk_in" : "boolean = false",
+      "order_date" : "string? = null",
+      "order_items" : "[order.OrderItemRequest (in)] = []",
+      "order_number" : "string = \"\"",
+      "overall_discount_mode" : "string = \"POST_TAX_REDUCTION\"",
+      "place_of_supply" : "string = \"\"",
+      "price_mode" : "string = \"TAX_EXCLUSIVE\"",
+      "seller_address" : "string? = null",
+      "seller_gst" : "string? = null",
+      "seller_name" : "string? = null",
+      "seller_place_of_supply" : "string? = null",
+      "shipping_address" : "core.Address (in) = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "status" : "enum(DRAFT|NEW|ORDERED|CONFIRMED|PROCESSING|SHIPPED|OUT_FOR_DELIVERY|DELIVERED|CANCELLED|REFUNDED|PENDING_MERCHANT_REVIEW|INVOICED) = \"DRAFT\"",
+      "tax_infos" : "[order.TaxInfo (in)] = []",
+      "total_cost" : "number = 0.0",
+      "total_items" : "integer = 0",
+      "total_quantity" : "number = 0.0",
+      "total_tax" : "number = 0.0",
+      "walk_in" : "boolean? = null"
+    },
+    "order.TaxInfo (in)" : {
+      "formatted_name" : "string = \"\"",
+      "id" : "string = \"\"",
+      "name" : "string = \"\"",
+      "percentage" : "number = 0.0",
+      "tax_spec" : "string = \"\"",
+      "value" : "number = 0.0"
+    },
+    "order.TaxInfo (out)" : {
+      "formatted_name" : "string",
+      "id" : "string",
+      "name" : "string",
+      "percentage" : "number",
+      "tax_spec" : "string",
+      "value" : "number"
+    },
+    "payment.AdjustmentVoucherRequest (in)" : {
+      "active" : "boolean = true",
+      "adjustment_type" : "enum(SALES_RETURN|CREDIT_NOTE|PURCHASE_BILL|PURCHASE_RETURN|DEBIT_NOTE|DISCOUNT_ALLOWED|WRITE_OFF|ADJUSTMENT) = \"ADJUSTMENT\"",
+      "amount" : "number = 0",
+      "narration" : "string? = null",
+      "party_uid" : "string = \"\"",
+      "source_ref" : "string? = null",
+      "uid" : "string = \"\"",
+      "voucher_date" : "string? = null",
+      "voucher_no" : "string? = null"
+    },
+    "payment.AdjustmentVoucherResponse (out)" : {
+      "active" : "boolean",
+      "adjustment_type" : "enum(SALES_RETURN|CREDIT_NOTE|PURCHASE_BILL|PURCHASE_RETURN|DEBIT_NOTE|DISCOUNT_ALLOWED|WRITE_OFF|ADJUSTMENT)",
+      "amount" : "number",
+      "created_at" : "string?",
+      "narration" : "string?",
+      "party_uid" : "string",
+      "source_ref" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "voucher_date" : "string",
+      "voucher_no" : "string?"
+    },
+    "payment.LedgerEntryRequest (in)" : {
+      "active" : "boolean = true",
+      "amount" : "number = 0",
+      "direction" : "enum(DR|CR)? = null",
+      "entry_date" : "string? = null",
+      "entry_type" : "enum(SALES_INVOICE|SALES_RETURN|CREDIT_NOTE|PAYMENT_IN|PAYMENT_OUT|PURCHASE_BILL|PURCHASE_RETURN|DEBIT_NOTE|DISCOUNT_ALLOWED|WRITE_OFF|ROUND_OFF|ADJUSTMENT) = \"ADJUSTMENT\"",
+      "narration" : "string? = null",
+      "party_uid" : "string = \"\"",
+      "reversal_of" : "string? = null",
+      "reversed" : "boolean = false",
+      "source_type" : "enum(INVOICE|PAYMENT|ADJUSTMENT|PURCHASE|MANUAL) = \"MANUAL\"",
+      "source_uid" : "string? = null",
+      "uid" : "string = \"\"",
+      "voucher_no" : "string? = null"
+    },
+    "payment.LedgerEntryResponse (out)" : {
+      "active" : "boolean",
+      "amount" : "number",
+      "created_at" : "string?",
+      "direction" : "enum(DR|CR)",
+      "entry_date" : "string",
+      "entry_type" : "enum(SALES_INVOICE|SALES_RETURN|CREDIT_NOTE|PAYMENT_IN|PAYMENT_OUT|PURCHASE_BILL|PURCHASE_RETURN|DEBIT_NOTE|DISCOUNT_ALLOWED|WRITE_OFF|ROUND_OFF|ADJUSTMENT)",
+      "narration" : "string?",
+      "party_uid" : "string",
+      "reversal_of" : "string?",
+      "reversed" : "boolean",
+      "source_type" : "enum(INVOICE|PAYMENT|ADJUSTMENT|PURCHASE|MANUAL)",
+      "source_uid" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "voucher_no" : "string?"
+    },
+    "payment.PartyBalanceRequest (in)" : {
+      "active" : "boolean = true",
+      "opening_as_of" : "string? = null",
+      "opening_balance" : "number = 0",
+      "opening_direction" : "enum(DR|CR) = \"DR\"",
+      "party_uid" : "string = \"\"",
+      "uid" : "string = \"\""
+    },
+    "payment.PartyBalanceResponse (out)" : {
+      "active" : "boolean",
+      "cached_closing_balance" : "number",
+      "created_at" : "string?",
+      "last_computed_at" : "string?",
+      "opening_as_of" : "string",
+      "opening_balance" : "number",
+      "opening_direction" : "enum(DR|CR)",
+      "party_uid" : "string",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "payment.PaymentAllocationRequest (in)" : {
+      "active" : "boolean = true",
+      "amount" : "number = 0",
+      "payment_voucher_uid" : "string = \"\"",
+      "target_type" : "enum(INVOICE|PURCHASE|LEDGER_ENTRY) = \"INVOICE\"",
+      "target_uid" : "string = \"\"",
+      "uid" : "string = \"\""
+    },
+    "payment.PaymentAllocationResponse (out)" : {
+      "active" : "boolean",
+      "amount" : "number",
+      "created_at" : "string?",
+      "payment_voucher_uid" : "string",
+      "target_type" : "enum(INVOICE|PURCHASE|LEDGER_ENTRY)",
+      "target_uid" : "string",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "payment.PaymentVoucherRequest (in)" : {
+      "active" : "boolean = true",
+      "bank_name" : "string? = null",
+      "clearance_status" : "enum(PENDING|CLEARED|BOUNCED|CANCELLED)? = null",
+      "direction" : "enum(RECEIVED|PAID) = \"RECEIVED\"",
+      "instrument_date" : "string? = null",
+      "narration" : "string? = null",
+      "party_uid" : "string = \"\"",
+      "payment_mode" : "enum(CASH|CHEQUE|UPI|NEFT|RTGS|IMPS|NET_BANKING|CARD|BANK_TRANSFER|WALLET|OTHER) = \"CASH\"",
+      "reference_number" : "string? = null",
+      "total_amount" : "number = 0",
+      "uid" : "string = \"\"",
+      "voucher_date" : "string? = null",
+      "voucher_no" : "string? = null"
+    },
+    "payment.PaymentVoucherResponse (out)" : {
+      "active" : "boolean",
+      "bank_name" : "string?",
+      "clearance_status" : "enum(PENDING|CLEARED|BOUNCED|CANCELLED)",
+      "created_at" : "string?",
+      "direction" : "enum(RECEIVED|PAID)",
+      "instrument_date" : "string?",
+      "narration" : "string?",
+      "party_uid" : "string",
+      "payment_mode" : "enum(CASH|CHEQUE|UPI|NEFT|RTGS|IMPS|NET_BANKING|CARD|BANK_TRANSFER|WALLET|OTHER)",
+      "reference_number" : "string?",
+      "total_amount" : "number",
+      "uid" : "string",
+      "unallocated_amount" : "number",
+      "updated_at" : "string?",
+      "voucher_date" : "string",
+      "voucher_no" : "string?"
+    },
+    "pricing.AttributePredicate (in)" : {
+      "field" : "string required",
+      "operator" : "enum(EQ|NEQ|IN|GT|LT|GTE|LTE) required",
+      "value" : "string required"
+    },
+    "pricing.AttributePredicate (out)" : {
+      "field" : "string",
+      "operator" : "enum(EQ|NEQ|IN|GT|LT|GTE|LTE)",
+      "value" : "string"
+    },
+    "pricing.GeoZoneMembers (in)" : {
+      "pincode_ranges" : "[pricing.PincodeRange (in)] = []",
+      "pincodes" : "[string] = []",
+      "states" : "[string] = []"
+    },
+    "pricing.GeoZoneMembers (out)" : {
+      "pincode_ranges" : "[pricing.PincodeRange (out)]",
+      "pincodes" : "[string]",
+      "states" : "[string]"
+    },
+    "pricing.GeoZoneRequest (in)" : {
+      "active" : "boolean = true",
+      "members" : "pricing.GeoZoneMembers (in) = {\"pincodes\":[],\"pincode_ranges\":[],\"states\":[]}",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "uid" : "string? = null"
+    },
+    "pricing.GeoZoneResponse (out)" : {
+      "active" : "boolean",
+      "created_at" : "string?",
+      "members" : "pricing.GeoZoneMembers (out)",
+      "name" : "string",
+      "ref_id" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "pricing.OfferRequest (in)" : {
+      "active" : "boolean = true",
+      "bogo_buy_qty" : "integer? = null",
+      "bogo_get_qty" : "integer? = null",
+      "brand_id" : "string? = null",
+      "cart_min_minor" : "integer? = null",
+      "category_id" : "string? = null",
+      "channel" : "enum(RETAIL|WHOLESALE) = \"RETAIL\"",
+      "condition_type" : "enum(NONE|CART_MIN|QUANTITY_MIN|FIRST_ORDER|COUPON) = \"NONE\"",
+      "coupon_code" : "string? = null",
+      "coupon_limit" : "integer? = null",
+      "customer_group_id" : "string? = null",
+      "customer_type" : "string? = null",
+      "ends_at" : "string? = null",
+      "exclusive" : "boolean = false",
+      "geo_zone_id" : "string? = null",
+      "name" : "string required",
+      "per_customer_limit" : "integer? = null",
+      "priority" : "integer = 0",
+      "quantity_min" : "number? = null",
+      "reward_cap_minor" : "integer? = null",
+      "reward_flat_minor" : "integer? = null",
+      "reward_percent" : "number? = null",
+      "reward_type" : "enum(PERCENT|FLAT|BOGO|FREE_SHIPPING|FREE_GIFT|TIERED) = \"PERCENT\"",
+      "stackable" : "boolean = false",
+      "starts_at" : "string? = null",
+      "status" : "enum(DRAFT|SCHEDULED|ACTIVE|INACTIVE|EXPIRED) = \"DRAFT\"",
+      "total_limit" : "integer? = null",
+      "uid" : "string? = null",
+      "used_count" : "integer = 0"
+    },
+    "pricing.OfferResponse (out)" : {
+      "active" : "boolean",
+      "bogo_buy_qty" : "integer?",
+      "bogo_get_qty" : "integer?",
+      "brand_id" : "string?",
+      "cart_min_minor" : "integer?",
+      "category_id" : "string?",
+      "channel" : "enum(RETAIL|WHOLESALE)",
+      "condition_type" : "enum(NONE|CART_MIN|QUANTITY_MIN|FIRST_ORDER|COUPON)",
+      "coupon_code" : "string?",
+      "coupon_limit" : "integer?",
+      "created_at" : "string?",
+      "customer_group_id" : "string?",
+      "customer_type" : "string?",
+      "ends_at" : "string?",
+      "exclusive" : "boolean",
+      "geo_zone_id" : "string?",
+      "name" : "string",
+      "per_customer_limit" : "integer?",
+      "priority" : "integer",
+      "quantity_min" : "number?",
+      "reward_cap_minor" : "integer?",
+      "reward_flat_minor" : "integer?",
+      "reward_percent" : "number?",
+      "reward_type" : "enum(PERCENT|FLAT|BOGO|FREE_SHIPPING|FREE_GIFT|TIERED)",
+      "stackable" : "boolean",
+      "starts_at" : "string?",
+      "status" : "enum(DRAFT|SCHEDULED|ACTIVE|INACTIVE|EXPIRED)",
+      "total_limit" : "integer?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "used_count" : "integer"
+    },
+    "pricing.PincodeRange (in)" : {
+      "from" : "string required",
+      "to" : "string required"
+    },
+    "pricing.PincodeRange (out)" : {
+      "from" : "string",
+      "to" : "string"
+    },
+    "pricing.PriceListItemRequest (in)" : {
+      "active" : "boolean = true",
+      "effective_from" : "string? = null",
+      "effective_to" : "string? = null",
+      "moq" : "number? = null",
+      "price_list_id" : "string required",
+      "product_id" : "string required",
+      "ref_id" : "string? = null",
+      "tiers" : "[pricing.PriceTierRequest (in)] = []",
+      "uid" : "string? = null",
+      "unit_price_minor" : "integer required",
+      "variant_sku" : "string? = null"
+    },
+    "pricing.PriceListItemResponse (out)" : {
+      "active" : "boolean",
+      "created_at" : "string?",
+      "effective_from" : "string?",
+      "effective_to" : "string?",
+      "moq" : "number?",
+      "price_list_id" : "string",
+      "product_id" : "string",
+      "ref_id" : "string?",
+      "tiers" : "[pricing.PriceTierResponse (out)]",
+      "uid" : "string",
+      "unit_price" : "core.MoneyDto (out)",
+      "updated_at" : "string?",
+      "variant_sku" : "string?"
+    },
+    "pricing.PriceListRequest (in)" : {
+      "active" : "boolean = true",
+      "attribute_predicates" : "[pricing.AttributePredicate (in)] = []",
+      "brand_id" : "string? = null",
+      "category_id" : "string? = null",
+      "channel" : "enum(RETAIL|WHOLESALE) = \"RETAIL\"",
+      "currency" : "string = \"INR\"",
+      "customer_group_id" : "string? = null",
+      "customer_id" : "string? = null",
+      "customer_type" : "string? = null",
+      "ends_at" : "string? = null",
+      "geo_zone_id" : "string? = null",
+      "name" : "string required",
+      "priority" : "integer = 0",
+      "product_group_id" : "string? = null",
+      "ref_id" : "string? = null",
+      "starts_at" : "string? = null",
+      "status" : "enum(DRAFT|ACTIVE|INACTIVE) = \"DRAFT\"",
+      "uid" : "string? = null"
+    },
+    "pricing.PriceListResponse (out)" : {
+      "active" : "boolean",
+      "attribute_predicates" : "[pricing.AttributePredicate (out)]",
+      "brand_id" : "string?",
+      "category_id" : "string?",
+      "channel" : "enum(RETAIL|WHOLESALE)",
+      "created_at" : "string?",
+      "currency" : "string",
+      "customer_group_id" : "string?",
+      "customer_id" : "string?",
+      "customer_type" : "string?",
+      "ends_at" : "string?",
+      "geo_zone_id" : "string?",
+      "name" : "string",
+      "priority" : "integer",
+      "product_group_id" : "string?",
+      "ref_id" : "string?",
+      "starts_at" : "string?",
+      "status" : "enum(DRAFT|ACTIVE|INACTIVE)",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "pricing.PriceTierRequest (in)" : {
+      "min_qty" : "number required",
+      "unit_price_minor" : "integer required"
+    },
+    "pricing.PriceTierResponse (out)" : {
+      "min_qty" : "number",
+      "unit_price" : "core.MoneyDto (out)"
+    },
+    "printing.PrintTemplateRequest (in)" : {
+      "active" : "boolean = true",
+      "document_type" : "string required",
+      "id" : "string required",
+      "is_default" : "boolean = false",
+      "name" : "string required",
+      "printer_class" : "string required",
+      "template_json" : "string required",
+      "version" : "integer = 1"
+    },
+    "printing.PrintTemplateResponse (out)" : {
+      "active" : "boolean",
+      "document_type" : "string",
+      "id" : "string",
+      "is_default" : "boolean",
+      "name" : "string",
+      "printer_class" : "string",
+      "template_json" : "string",
+      "updated_at" : "string?",
+      "version" : "integer"
+    },
+    "product.ProductBrandRequest (in)" : {
+      "active" : "boolean? = null",
+      "id" : "string required",
+      "image_id" : "string? = null",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "soft_deleted" : "boolean? = null"
+    },
+    "product.ProductBrandResponse (out)" : {
+      "id" : "string",
+      "image" : "file.FileResponse (out)?",
+      "name" : "string",
+      "ref_id" : "string?"
+    },
+    "product.ProductCategoryRequest (in)" : {
+      "active" : "boolean? = null",
+      "id" : "string required",
+      "image_id" : "string? = null",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "soft_deleted" : "boolean? = null"
+    },
+    "product.ProductCategoryResponse (out)" : {
+      "id" : "string",
+      "image" : "file.FileResponse (out)?",
+      "name" : "string",
+      "ref_id" : "string?"
+    },
+    "product.ProductGroupRequest (in)" : {
+      "active" : "boolean? = null",
+      "id" : "string required",
+      "image_id" : "string? = null",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "soft_deleted" : "boolean? = null"
+    },
+    "product.ProductGroupResponse (out)" : {
+      "id" : "string",
+      "image" : "file.FileResponse (out)?",
+      "image_id" : "string?",
+      "name" : "string",
+      "ref_id" : "string?"
+    },
+    "product.ProductRequest (in)" : {
+      "active" : "boolean? = null",
+      "attributes" : "{any}? = null",
+      "base_price" : "number? = null",
+      "base_unit_id" : "string? = null",
+      "brand_id" : "string? = null",
+      "category_id" : "string? = null",
+      "code" : "string = \"\"",
+      "cost_price" : "number? = null",
+      "created_at" : "string? = null",
+      "description" : "string? = null",
+      "dp" : "number? = null",
+      "group_id" : "string? = null",
+      "id" : "string = \"\"",
+      "last_updated" : "integer? = null",
+      "mrp" : "number? = null",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "selling_price" : "number? = null",
+      "sku" : "string? = null",
+      "status" : "string? = null",
+      "sub_category_id" : "string? = null",
+      "tax_code" : "string? = null",
+      "tax_code_id" : "string? = null",
+      "unit_conversions" : "[unit.UnitConversionRequest (in)]? = null",
+      "unit_id" : "string? = null",
+      "updated_at" : "string? = null"
+    },
+    "product.ProductResponse (out)" : {
+      "attributes" : "{any}",
+      "base_price" : "number",
+      "base_unit" : "unit.UnitResponse (out)?",
+      "base_unit_id" : "string?",
+      "brand_id" : "string",
+      "category_id" : "string",
+      "code" : "string",
+      "cost_price" : "number",
+      "created_at" : "string?",
+      "description" : "string?",
+      "dp" : "number",
+      "group_id" : "string",
+      "has_variants" : "boolean",
+      "id" : "string",
+      "images" : "[file.FileResponse (out)]?",
+      "is_ecom_listed" : "boolean",
+      "mrp" : "number",
+      "name" : "string",
+      "product_type" : "string?",
+      "ref_id" : "string?",
+      "selling_price" : "number",
+      "service_type" : "string?",
+      "sku" : "string?",
+      "status" : "string",
+      "sub_category_id" : "string",
+      "tax_code" : "string",
+      "tax_code_id" : "string?",
+      "unit_conversions" : "[unit.UnitConversionResponse (out)]",
+      "unit_id" : "string?",
+      "updated_at" : "string?",
+      "variants" : "[product.ProductVariantResponse (out)]?"
+    },
+    "product.ProductStandardCostRequest (in)" : {
+      "active" : "boolean = true",
+      "cost_price" : "number required",
+      "effective_from" : "string? = null",
+      "effective_to" : "string? = null",
+      "product_id" : "string required",
+      "ref_id" : "string? = null",
+      "uid" : "string? = null",
+      "variant_sku" : "string? = null"
+    },
+    "product.ProductStandardCostResponse (out)" : {
+      "active" : "boolean",
+      "cost_price" : "number",
+      "created_at" : "string?",
+      "effective_from" : "string?",
+      "effective_to" : "string?",
+      "product_id" : "string",
+      "ref_id" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "variant_sku" : "string?"
+    },
+    "product.ProductSubCategoryRequest (in)" : {
+      "active" : "boolean? = null",
+      "id" : "string required",
+      "image_id" : "string? = null",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "soft_deleted" : "boolean? = null"
+    },
+    "product.ProductSubCategoryResponse (out)" : {
+      "id" : "string",
+      "image" : "file.FileResponse (out)?",
+      "name" : "string",
+      "ref_id" : "string?"
+    },
+    "product.ProductVariantResponse (out)" : {
+      "active" : "boolean",
+      "attribute1_name" : "string?",
+      "attribute1_value" : "string?",
+      "attribute2_name" : "string?",
+      "attribute2_value" : "string?",
+      "attribute3_name" : "string?",
+      "attribute3_value" : "string?",
+      "created_at" : "string?",
+      "display_name" : "string",
+      "dp" : "number?",
+      "is_low_stock" : "boolean",
+      "low_stock_alert" : "number?",
+      "mrp" : "number?",
+      "product_id" : "string",
+      "selling_price" : "number?",
+      "sku" : "string",
+      "stock_quantity" : "number",
+      "synced" : "boolean",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "variant_name" : "string"
+    },
+    "purchase.Discount (in)" : {
+      "percent" : "number required",
+      "value" : "number required"
+    },
+    "purchase.Discount (out)" : {
+      "percent" : "number",
+      "value" : "number"
+    },
+    "purchase.PurchaseItemRequest (in)" : {
+      "active" : "boolean = true",
+      "base_price" : "number = 0.0",
+      "base_quantity" : "number = 0.0",
+      "description" : "string = \"\"",
+      "discount" : "[purchase.Discount (in)]? = null",
+      "dp" : "number = 0.0",
+      "id" : "string = \"\"",
+      "item_no" : "integer = 0",
+      "mrp" : "number = 0.0",
+      "price" : "number = 0.0",
+      "product_id" : "string = \"\"",
+      "product_price" : "number = 0.0",
+      "purchase_id" : "string = \"\"",
+      "quantity" : "number = 0.0",
+      "soft_deleted" : "boolean = false",
+      "tax_code" : "string = \"\"",
+      "tax_infos" : "[purchase.TaxInfo (in)] = []",
+      "total_cost" : "number = 0.0",
+      "total_tax" : "number = 0.0",
+      "unit_id" : "string = \"\"",
+      "variant_sku" : "string? = null"
+    },
+    "purchase.PurchaseItemResponse (out)" : {
+      "active" : "boolean",
+      "base_price" : "number",
+      "base_quantity" : "number",
+      "description" : "string",
+      "discount" : "[purchase.Discount (out)]?",
+      "dp" : "number",
+      "id" : "string",
+      "item_no" : "integer",
+      "mrp" : "number",
+      "price" : "number",
+      "product_id" : "string",
+      "product_price" : "number",
+      "purchase_id" : "string",
+      "quantity" : "number",
+      "soft_deleted" : "boolean",
+      "tax_code" : "string",
+      "tax_infos" : "[purchase.TaxInfo (out)]",
+      "total_cost" : "number",
+      "total_tax" : "number",
+      "unit_id" : "string",
+      "variant_sku" : "string?"
+    },
+    "purchase.PurchaseResponse (out)" : {
+      "active" : "boolean",
+      "base_price" : "number",
+      "billing_address" : "core.Address (out)",
+      "created_at" : "string?",
+      "discount" : "[purchase.Discount (out)]?",
+      "id" : "string",
+      "overall_discount_mode" : "string",
+      "place_of_supply" : "string",
+      "price_mode" : "string",
+      "purchase_date" : "string",
+      "purchase_items" : "[purchase.PurchaseItemResponse (out)]",
+      "purchase_number" : "string",
+      "purchase_type" : "string",
+      "shipping_address" : "core.Address (out)",
+      "soft_deleted" : "boolean",
+      "status" : "enum(DRAFT|ORDERED|RECEIVED|CANCELLED)",
+      "supplier_gst" : "string",
+      "supplier_id" : "string?",
+      "supplier_invoice_number" : "string?",
+      "supplier_name" : "string?",
+      "supplier_phone" : "string?",
+      "tax_infos" : "[purchase.TaxInfo (out)]",
+      "total_cost" : "number",
+      "total_items" : "integer",
+      "total_quantity" : "number",
+      "total_tax" : "number",
+      "updated_at" : "string?"
+    },
+    "purchase.PurchaseUpdateRequest (in)" : {
+      "base_price" : "number = 0.0",
+      "billing_address" : "core.Address (in) = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "discount" : "[purchase.Discount (in)]? = null",
+      "id" : "string = \"\"",
+      "overall_discount_mode" : "string = \"POST_TAX_REDUCTION\"",
+      "place_of_supply" : "string = \"\"",
+      "price_mode" : "string = \"TAX_EXCLUSIVE\"",
+      "purchase_date" : "string? = null",
+      "purchase_items" : "[purchase.PurchaseItemRequest (in)] = []",
+      "purchase_number" : "string = \"\"",
+      "purchase_type" : "string = \"REGULAR\"",
+      "shipping_address" : "core.Address (in) = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "status" : "enum(DRAFT|ORDERED|RECEIVED|CANCELLED) = \"DRAFT\"",
+      "supplier_gst" : "string = \"\"",
+      "supplier_id" : "string? = null",
+      "supplier_invoice_number" : "string? = null",
+      "supplier_name" : "string? = null",
+      "supplier_phone" : "string? = null",
+      "tax_infos" : "[purchase.TaxInfo (in)] = []",
+      "total_cost" : "number = 0.0",
+      "total_items" : "integer = 0",
+      "total_quantity" : "number = 0.0",
+      "total_tax" : "number = 0.0"
+    },
+    "purchase.TaxInfo (in)" : {
+      "formatted_name" : "string = \"\"",
+      "id" : "string = \"\"",
+      "name" : "string = \"\"",
+      "percentage" : "number = 0.0",
+      "tax_spec" : "string = \"\"",
+      "value" : "number = 0.0"
+    },
+    "purchase.TaxInfo (out)" : {
+      "formatted_name" : "string",
+      "id" : "string",
+      "name" : "string",
+      "percentage" : "number",
+      "tax_spec" : "string",
+      "value" : "number"
+    },
+    "sequence.SequenceDefinitionRequest (in)" : {
+      "active" : "boolean? = null",
+      "current_value" : "integer? = null",
+      "entity_type" : "string = \"\"",
+      "increment_step" : "integer? = null",
+      "padding_length" : "integer? = null",
+      "prefix" : "string? = null",
+      "ref_id" : "string? = null",
+      "scope" : "enum(WORKSPACE|USER)? = null",
+      "start_value" : "integer? = null",
+      "suffix" : "string? = null",
+      "uid" : "string? = null",
+      "user_id" : "string? = null"
+    },
+    "sequence.SequenceDefinitionResponse (out)" : {
+      "active" : "boolean",
+      "created_at" : "string?",
+      "current_value" : "integer",
+      "entity_type" : "string",
+      "increment_step" : "integer",
+      "next_preview" : "string",
+      "padding_length" : "integer",
+      "prefix" : "string?",
+      "ref_id" : "string?",
+      "scope" : "enum(WORKSPACE|USER)",
+      "start_value" : "integer",
+      "suffix" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "user_id" : "string?"
+    },
+    "setting.SettingRequest (in)" : {
+      "active" : "boolean? = null",
+      "key" : "string required",
+      "module" : "string required",
+      "ref_id" : "string? = null",
+      "uid" : "string? = null",
+      "value" : "string? = null"
+    },
+    "setting.SettingResponse (out)" : {
+      "active" : "boolean",
+      "created_at" : "string?",
+      "key" : "string",
+      "module" : "string",
+      "ref_id" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "value" : "string?",
+      "value_type" : "enum(BOOLEAN|INT|DECIMAL|STRING|ENUM|JSON)"
+    },
+    "subscription.AddonResponse (out)" : {
+      "activated_at" : "string?",
+      "addon_code" : "enum(TALLY_INTEGRATION|ADVANCED_ANALYTICS|MULTI_CURRENCY|E_INVOICING_GST|INVENTORY_PRO|CUSTOM_FIELDS)",
+      "currency" : "string",
+      "description" : "string",
+      "display_name" : "string",
+      "expires_at" : "string?",
+      "price" : "number",
+      "status" : "enum(ACTIVE|TRIALING|PAST_DUE|PAUSED|CANCELLED|EXPIRED|PENDING)",
+      "uid" : "string"
+    },
+    "subscription.DeviceRegistrationResponse (out)" : {
+      "access_mode" : "enum(FULL_ACCESS|OFFLINE_GRACE|READ_ONLY|LOCKED)",
+      "app_version" : "string?",
+      "created_at" : "string?",
+      "device_id" : "string",
+      "device_model" : "string?",
+      "device_name" : "string?",
+      "is_active" : "boolean",
+      "last_activity_at" : "string?",
+      "last_sync_at" : "string?",
+      "os_version" : "string?",
+      "platform" : "enum(ANDROID|IOS|DESKTOP_WINDOWS|DESKTOP_MAC|DESKTOP_LINUX|WEB)",
+      "token_expires_at" : "string",
+      "uid" : "string"
+    },
+    "subscription.ExceededLimitsResponse (out)" : {
+      "customer_limit_exceeded" : "boolean",
+      "device_limit_exceeded" : "boolean",
+      "has_any_exceeded" : "boolean",
+      "invoice_limit_exceeded" : "boolean",
+      "member_limit_exceeded" : "boolean",
+      "product_limit_exceeded" : "boolean",
+      "storage_limit_exceeded" : "boolean"
+    },
+    "subscription.MultiWorkspaceDiscountResponse (out)" : {
+      "discount_percent" : "integer",
+      "is_available" : "boolean",
+      "min_workspaces" : "integer"
+    },
+    "subscription.PlanFeaturesResponse (out)" : {
+      "api_access_enabled" : "boolean",
+      "audit_logs_enabled" : "boolean",
+      "available_modules" : "[string]",
+      "custom_branding_enabled" : "boolean",
+      "priority_support" : "boolean",
+      "sso_enabled" : "boolean"
+    },
+    "subscription.PlanLimitsResponse (out)" : {
+      "data_retention_years" : "integer",
+      "max_customers" : "integer",
+      "max_devices" : "integer",
+      "max_invoices_per_month" : "integer",
+      "max_members_per_workspace" : "integer",
+      "max_products" : "integer",
+      "max_storage_gb" : "integer",
+      "max_workspaces" : "integer"
+    },
+    "subscription.PlanResponse (out)" : {
+      "app_store_product_id_annual" : "string?",
+      "app_store_product_id_monthly" : "string?",
+      "description" : "string?",
+      "display_name" : "string",
+      "display_order" : "integer",
+      "features" : "subscription.PlanFeaturesResponse (out)",
+      "google_play_product_id_annual" : "string?",
+      "google_play_product_id_monthly" : "string?",
+      "limits" : "subscription.PlanLimitsResponse (out)",
+      "monthly_price_inr" : "number",
+      "monthly_price_usd" : "number",
+      "multi_workspace_discount" : "subscription.MultiWorkspaceDiscountResponse (out)",
+      "plan_code" : "string",
+      "pre_launch_discount" : "subscription.PreLaunchDiscountResponse (out)",
+      "seasonal_discount" : "subscription.SeasonalDiscountResponse (out)",
+      "trial_days" : "integer",
+      "uid" : "string"
+    },
+    "subscription.PreLaunchDiscountResponse (out)" : {
+      "discount_percent" : "integer",
+      "end_at" : "string?",
+      "is_active" : "boolean",
+      "new_users_only" : "boolean"
+    },
+    "subscription.SeasonalDiscountResponse (out)" : {
+      "discount_name" : "string?",
+      "discount_percent" : "integer",
+      "end_at" : "string?",
+      "is_active" : "boolean",
+      "start_at" : "string?"
+    },
+    "subscription.SubscriptionResponse (out)" : {
+      "active_addons" : "[subscription.AddonResponse (out)]",
+      "billing_cycle" : "enum(MONTHLY|QUARTERLY|ANNUAL|BIENNIAL)",
+      "cancel_at_period_end" : "boolean",
+      "cancelled_at" : "string?",
+      "created_at" : "string?",
+      "currency" : "string",
+      "current_period_end" : "string?",
+      "current_period_start" : "string?",
+      "days_remaining" : "integer",
+      "is_free" : "boolean",
+      "last_payment_at" : "string?",
+      "last_payment_status" : "enum(PENDING|PROCESSING|SUCCEEDED|FAILED|REFUNDED|DISPUTED|CANCELLED)?",
+      "next_billing_amount" : "number?",
+      "payment_provider" : "enum(GOOGLE_PLAY|APP_STORE|RAZORPAY|STRIPE|MANUAL)?",
+      "plan" : "subscription.PlanResponse (out)?",
+      "plan_code" : "string",
+      "status" : "enum(ACTIVE|TRIALING|PAST_DUE|PAUSED|CANCELLED|EXPIRED|PENDING)",
+      "trial_ends_at" : "string?",
+      "uid" : "string",
+      "updated_at" : "string?",
+      "workspace_id" : "string"
+    },
+    "subscription.SyncSubscriptionRequest (in)" : {
+      "device_id" : "string required",
+      "last_sync_at" : "string? = null"
+    },
+    "subscription.SyncSubscriptionResponse (out)" : {
+      "device" : "subscription.DeviceRegistrationResponse (out)",
+      "server_time" : "string",
+      "subscription" : "subscription.SubscriptionResponse (out)",
+      "usage" : "subscription.UsageResponse (out)?"
+    },
+    "subscription.UsageDetailsResponse (out)" : {
+      "api_calls" : "integer",
+      "customer_count" : "integer",
+      "device_count" : "integer",
+      "email_count" : "integer",
+      "invoice_count" : "integer",
+      "member_count" : "integer",
+      "order_count" : "integer",
+      "product_count" : "integer",
+      "sms_count" : "integer",
+      "storage_used_gb" : "number"
+    },
+    "subscription.UsageLimitsResponse (out)" : {
+      "max_customers" : "integer",
+      "max_devices" : "integer",
+      "max_invoices_per_month" : "integer",
+      "max_members" : "integer",
+      "max_products" : "integer",
+      "max_storage_gb" : "integer"
+    },
+    "subscription.UsageResponse (out)" : {
+      "exceeded" : "subscription.ExceededLimitsResponse (out)",
+      "last_calculated_at" : "string?",
+      "limits" : "subscription.UsageLimitsResponse (out)",
+      "period_month" : "integer",
+      "period_year" : "integer",
+      "usage" : "subscription.UsageDetailsResponse (out)",
+      "workspace_id" : "string"
+    },
+    "supplier.SupplierResponse (out)" : {
+      "address" : "string?",
+      "attributes" : "{any}?",
+      "billing_address" : "core.Address (out)",
+      "city" : "string",
+      "country" : "string",
+      "country_code" : "integer",
+      "created_at" : "string?",
+      "credit_days" : "integer",
+      "credit_limit" : "number",
+      "email" : "string?",
+      "gst_number" : "string?",
+      "landline" : "string",
+      "latitude" : "number?",
+      "longitude" : "number?",
+      "name" : "string",
+      "outstanding_amount" : "number",
+      "pan_number" : "string?",
+      "phone" : "string",
+      "pincode" : "string?",
+      "ref_id" : "string?",
+      "shipping_address" : "core.Address (out)",
+      "state" : "string?",
+      "status" : "string",
+      "street" : "string",
+      "street2" : "string",
+      "supplier_group" : "string",
+      "supplier_type" : "string",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "supplier.SupplierUpdateRequest (in)" : {
+      "active" : "boolean? = true",
+      "address" : "string? = null",
+      "attributes" : "{any}? = null",
+      "billing_address" : "core.Address (in)? = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "city" : "string? = null",
+      "country" : "string? = \"India\"",
+      "country_code" : "integer? = 91",
+      "credit_days" : "integer? = null",
+      "credit_limit" : "number? = null",
+      "email" : "string? = null",
+      "gst_number" : "string? = null",
+      "gstin" : "string? = null",
+      "landline" : "string? = null",
+      "latitude" : "number? = null",
+      "longitude" : "number? = null",
+      "name" : "string required",
+      "pan_number" : "string? = null",
+      "phone" : "string? = null",
+      "pincode" : "string? = null",
+      "ref_id" : "string? = null",
+      "shipping_address" : "core.Address (in)? = {\"street\":null,\"street2\":null,\"address\":null,\"city\":null,\"state\":null,\"country\":null,\"attention\":null,\"pincode\":null,\"phone\":null}",
+      "soft_deleted" : "boolean? = false",
+      "state" : "string? = null",
+      "status" : "string? = null",
+      "street" : "string? = null",
+      "street2" : "string? = null",
+      "supplier_group" : "string? = null",
+      "supplier_type" : "string? = null",
+      "uid" : "string? = null"
+    },
+    "unit.UnitConversionRequest (in)" : {
+      "active" : "boolean = true",
+      "base_unit_id" : "string required",
+      "derived_unit_id" : "string required",
+      "entity_id" : "string required",
+      "multiplier" : "number required",
+      "uid" : "string? = null"
+    },
+    "unit.UnitConversionResponse (out)" : {
+      "active" : "boolean",
+      "base_unit" : "unit.UnitResponse (out)?",
+      "base_unit_id" : "string",
+      "created_at" : "string?",
+      "derived_unit" : "unit.UnitResponse (out)?",
+      "derived_unit_id" : "string",
+      "entity_id" : "string",
+      "multiplier" : "number",
+      "uid" : "string",
+      "updated_at" : "string?"
+    },
+    "unit.UnitRequest (in)" : {
+      "active" : "boolean = true",
+      "category" : "string? = null",
+      "decimal_places" : "integer = 2",
+      "description" : "string? = null",
+      "name" : "string required",
+      "ref_id" : "string? = null",
+      "short_name" : "string required",
+      "uid" : "string? = null"
+    },
+    "unit.UnitResponse (out)" : {
+      "active" : "boolean",
+      "category" : "string?",
+      "created_at" : "string?",
+      "decimal_places" : "integer",
+      "description" : "string?",
+      "name" : "string",
+      "ref_id" : "string?",
+      "short_name" : "string",
+      "uid" : "string",
+      "updated_at" : "string?"
+    }
+  }
+}
