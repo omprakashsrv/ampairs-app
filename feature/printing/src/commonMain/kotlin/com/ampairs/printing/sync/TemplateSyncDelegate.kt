@@ -1,6 +1,7 @@
 package com.ampairs.printing.sync
 
 import com.ampairs.common.di.WorkspaceScope
+import com.ampairs.file.api.FileEntityType
 import com.ampairs.file.api.FileRepository
 import com.ampairs.printing.core.model.Template
 import com.ampairs.printing.data.api.TemplateApi
@@ -58,6 +59,10 @@ class TemplateSyncDelegate(
         // Templates are few; one batch. Soft-deleted rows ride along in-band (active = false).
         api.pushTemplates(unsynced.map { it.toDto() })
         unsynced.forEach { dao.markPushed(it) }
+        // Only now does no device get a template that still names a replaced file.
+        unsynced.filter { it.active }.mapNotNull { it.htmlTemplate() }.forEach { template ->
+            fileRepository.deleteOlderFiles(FileEntityType.PRINT_TEMPLATE, template.id, template.htmlFile!!)
+        }
         unsynced.size
     }
 

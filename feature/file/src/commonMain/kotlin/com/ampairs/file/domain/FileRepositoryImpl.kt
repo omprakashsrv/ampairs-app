@@ -21,6 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Local-only data access for files/images plus the entity-scoped pull and set-primary calls that
@@ -141,6 +142,17 @@ class FileRepositoryImpl(
         dao.softDelete(fileUid)
         markPending()
         FileLogger.d(TAG, "Soft deleted: uid=$fileUid")
+    }
+
+    override suspend fun deleteOlderFiles(
+        entityType: FileEntityType,
+        entityUid: String,
+        currentUid: String,
+    ): Result<Unit> = runCatching {
+        val files = dao.getByEntity(entityType.backendValue, entityUid)
+        val current = files.firstOrNull { it.uid == currentUid } ?: return@runCatching
+        val addedAt = Instant.parse(current.createdAt)
+        files.filter { Instant.parse(it.createdAt) < addedAt }.forEach { deleteFile(it.uid).getOrThrow() }
     }
 
     override suspend fun setPrimaryFile(

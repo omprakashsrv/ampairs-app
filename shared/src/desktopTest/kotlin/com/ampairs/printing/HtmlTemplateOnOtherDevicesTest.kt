@@ -64,6 +64,7 @@ class HtmlTemplateOnOtherDevicesTest {
         val templates = linkedMapOf<String, TemplateDto>()
         val files = linkedMapOf<String, StoredFile>()
         var refuseUploads = false
+        var refuseTemplates = false
 
         /** Like the backend: equal content of one template is stored once, under the first uid. */
         fun store(uid: String, templateId: String, content: ByteArray): String {
@@ -113,7 +114,7 @@ class HtmlTemplateOnOtherDevicesTest {
             override suspend fun getTemplatesSync(lastSync: String, page: Int, size: Int, sortBy: String, sortDir: String) =
                 pageOf(listOf(server.templates.values.toList()), page)
             override suspend fun pushTemplates(templates: List<TemplateDto>) =
-                templates.onEach { server.templates[it.id] = it }
+                if (server.refuseTemplates) error("refused") else templates.onEach { server.templates[it.id] = it }
         }
 
         private fun <T> request(answer: () -> T): Result<T> = runCatching {
@@ -277,12 +278,40 @@ class HtmlTemplateOnOtherDevicesTest {
         b.sync()
 
         a.replaceTemplate("<p>New</p>")
-        a.sync()
+        repeat(2) { a.sync() } // the second one deletes the old file
         b.sync()
         b.online = false
         b.print().getOrThrow()
 
         assertContains(b.printed.single(), "New")
+        assertEquals(listOf(server.currentFileUid()), server.files.filterValues { it.active }.keys.toList())
+    }
+
+    @Test
+    fun `the old file stays on the server until the template names the new one`() = runBlocking {
+        a.importTemplate("<p>Old</p>")
+        a.sync()
+
+        server.refuseUploads = true
+        a.replaceTemplate("<p>New</p>")
+        repeat(2) { a.sync() }
+        b.sync()
+        b.print().getOrThrow()
+        assertContains(b.printed.last(), "Old")
+
+        // The new file arrives, but the template that names it does not.
+        server.refuseUploads = false
+        server.refuseTemplates = true
+        repeat(2) { a.sync() }
+        b.disk.clear()
+        b.print().getOrThrow()
+        assertContains(b.printed.last(), "Old")
+
+        server.refuseTemplates = false
+        repeat(2) { a.sync() }
+        b.sync()
+        b.print().getOrThrow()
+        assertContains(b.printed.last(), "New")
         assertEquals(listOf(server.currentFileUid()), server.files.filterValues { it.active }.keys.toList())
     }
 
@@ -381,23 +410,37 @@ class HtmlTemplateOnOtherDevicesTest {
     // ---- a template waits for its file -------------------------------------------------------------
 
     @Test
-    fun `a template is sent once its file is uploaded and does not hold up others`() = runBlocking {
+    fun `a template waits for its file and does not hold up others`() = runBlocking {
         a.importTemplate("<p>Hello</p>")
         a.templates.save(blockTemplate)
         server.refuseUploads = true
 
         a.sync()
+
         assertEquals(setOf("BLOCKS"), server.templates.keys)
         assertTrue(a.templateSync.hasInterruptedPush())
+    }
 
-        // The app's own coordinator, to prove that the finished upload triggers the waiting template.
-        server.refuseUploads = false
+    @Test
+    fun `the finished upload sends the waiting template`() = runBlocking {
+        val states = a.db.syncStateDao()
         val service = CentralSyncService().apply {
             setDelegates { mapOf(SyncEntity.FILE to a.fileSync, SyncEntity.PRINT_TEMPLATE to a.templateSync) }
         }
+        suspend fun eventually(condition: suspend () -> Boolean) = withTimeout(5_000) { while (!condition()) delay(10) }
         try {
-            service.start(a.db.syncStateDao())
-            withTimeout(5_000) { while (a.templateSync.hasInterruptedPush()) delay(10) }
+            service.start(states)
+            delay(300) // the check for interrupted pushes finds nothing: the template is imported later
+            server.refuseUploads = true
+            a.importTemplate("<p>Hello</p>")
+            eventually { a.db.fileDao().getPendingUploads().singleOrNull()?.uploadStatus == "FAILED" }
+            eventually { states.pendingPushRequest(SyncEntity.PRINT_TEMPLATE) == null }
+            assertEquals(emptySet(), server.templates.keys)
+
+            // Only the file is still marked as pending, so nothing but its upload can send the template.
+            server.refuseUploads = false
+            service.onConnectionRestored()
+            eventually { !a.templateSync.hasInterruptedPush() }
         } finally {
             service.stop()
         }

@@ -245,9 +245,8 @@ class TemplateEditViewModel(
             result = picked,
             isPrimary = true,
         ).getOrNull()?.uid ?: return false
+        // The old file is deleted by TemplateSyncDelegate, once no other device can be sent to it any more.
         repository.save(template.copy(htmlFileUid = newUid))
-        // Only now is the old file unused.
-        currentUid?.let { fileRepository.deleteFile(it) }
         return true
     }
 

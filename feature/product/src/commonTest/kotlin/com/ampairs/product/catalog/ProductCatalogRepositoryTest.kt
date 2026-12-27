@@ -197,6 +197,8 @@ private class FakeFileRepository : FileRepository {
     ): Result<FileItem> = Result.failure(NotImplementedError("not exercised"))
 
     override suspend fun deleteFile(fileUid: String): Result<Unit> = Result.success(Unit)
+    override suspend fun deleteOlderFiles(entityType: FileEntityType, entityUid: String, currentUid: String): Result<Unit> =
+        Result.success(Unit)
     override suspend fun setPrimaryFile(entityType: FileEntityType, entityUid: String, fileUid: String): Result<Unit> =
         Result.success(Unit)
     override suspend fun pullFromServer(entityType: FileEntityType, entityUid: String): Result<Int> =

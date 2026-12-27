@@ -52,7 +52,8 @@ Template (DYNAMIC blocks | STATIC html file)
     pull does the same for every active template, so other devices can print offline afterwards.
   - A template is pushed only after its file is uploaded; until then other devices would get a
     template without a document. `FileSyncDelegate` requests the push when the upload is done.
-  - The editor stores a picked replacement on **save**, not before, and deletes the old file last.
+  - The editor stores a picked replacement on **save**, not before. The old file is
+    deleted by `TemplateSyncDelegate` after the server has accepted the template that names the new one.
 
 `StaticHtmlResolver` supports `{{field}}`, `{{ref.field}}` (nested entity, e.g. `customer.name`),
 and `{{#lines}}…{{/lines}}` repeat sections; values are HTML-escaped.

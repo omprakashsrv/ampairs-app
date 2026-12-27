@@ -12,6 +12,9 @@ interface FileRepository {
         isPrimary: Boolean = false,
     ): Result<FileItem>
     suspend fun deleteFile(fileUid: String): Result<Unit>
+
+    /** Delete the entity's files that were added before [currentUid]; a newer one may be about to replace it. */
+    suspend fun deleteOlderFiles(entityType: FileEntityType, entityUid: String, currentUid: String): Result<Unit>
     suspend fun setPrimaryFile(entityType: FileEntityType, entityUid: String, fileUid: String): Result<Unit>
     suspend fun pullFromServer(entityType: FileEntityType, entityUid: String): Result<Int>
 
