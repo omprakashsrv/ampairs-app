@@ -50,16 +50,16 @@ interface FileDao {
         val deletedHere = local
             .filter { it.softDeleted == 1 && !(it.synced == 1 && it.uid in deletedBefore) }
             .map { it.uid }.toSet()
-        // The server makes a new main photo take over from the old one; until it is uploaded, do so here.
+        val onServer = serverRows.map { it.uid }.toSet()
+        // The server makes a new main photo take over from the old one; until it has the photo, do so here.
         val newPrimaryWaiting = local.any {
-            it.softDeleted == 0 && it.isPrimary == 1 && it.uploadStatus != "COMPLETED" && it.localPath != null
+            it.uid !in onServer && it.softDeleted == 0 && it.isPrimary == 1 && it.uploadStatus != "COMPLETED" && it.localPath != null
         }
         insertAll(
             serverRows.filter { it.uid !in deletedHere }
                 .map { if (newPrimaryWaiting) it.copy(isPrimary = 0) else it }
         )
 
-        val onServer = serverRows.map { it.uid }.toSet()
         local.filter {
             it.softDeleted == 0 && it.synced == 1 && it.uploadStatus == "COMPLETED" &&
                 it.uid in syncedBefore && it.uid !in onServer

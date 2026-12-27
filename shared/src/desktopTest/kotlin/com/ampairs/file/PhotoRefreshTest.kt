@@ -58,6 +58,9 @@ class PhotoRefreshTest {
         /** Runs after the server has put its list together and before the device receives it. */
         var whileListTravels: suspend () -> Unit = {}
 
+        /** Runs after the server has stored an upload and before the device receives the answer. */
+        var whileUploadAnswerTravels: suspend () -> Unit = {}
+
         private val disk = mutableMapOf<String, ByteArray>()
         private val fileManager = object : FileManager by unused() {
             override suspend fun saveToCache(fileId: String, imageData: ByteArray, fileName: String) =
@@ -71,7 +74,7 @@ class PhotoRefreshTest {
             ) = request {
                 server.add(localUid, entityType, entityUid, isPrimary)
                 server.photos.getValue(localUid)
-            }
+            }.mapCatching { answer -> whileUploadAnswerTravels(); answer }
             override suspend fun getImages(entityType: FileEntityType, entityUid: String, lastSync: String?) = request {
                 EntityImageListApiModel(
                     server.photos.values.filter { it.entityType == entityType.backendValue && it.entityUid == entityUid }
@@ -298,6 +301,31 @@ class PhotoRefreshTest {
         b.files.pullFromServer(FileEntityType.BRAND, "X").getOrThrow()
 
         assertEquals(listOf(uid), b.photos(FileEntityType.BRAND))
+    }
+
+    @Test
+    fun `a refresh between an upload and its answer keeps the new main photo`() = runBlocking {
+        photoTypes.forEach { type ->
+            sharedPhoto(type)
+            val mine = b.addPhoto(type, "mine")
+            b.whileUploadAnswerTravels = { b.files.pullFromServer(type, "X").getOrThrow() }
+
+            b.push.pushPendingToServer()
+
+            assertEquals(mine, b.files.observePrimaryFile(type, "X").first()?.uid, "$type")
+        }
+    }
+
+    @Test
+    fun `an uploaded photo whose answer was lost is still shown after a refresh`() = runBlocking {
+        sharedPhoto()
+        val mine = b.addPhoto(FileEntityType.BRAND, "mine")
+        b.whileUploadAnswerTravels = { error("timeout") }
+        b.push.pushPendingToServer()
+        assertTrue(mine in server.photos)
+
+        b.open().await { it.currentImageUrl == "https://img/$mine" && it.currentFileUid == mine }
+        assertEquals("https://img/$mine", b.listPhoto())
     }
 
     // ---- helpers -----------------------------------------------------------------------------------
