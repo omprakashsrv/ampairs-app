@@ -72,14 +72,18 @@ by `LegacyDatabaseImporter` without copying.)
 
 ---
 
-## Rule 6: The app can't be built in the sandbox; the backend can
+## Rule 6: Both repos build in the cloud sandbox; iOS is validated by CI
 
-App KMP build requires a **JetBrains-vendor JDK toolchain** that the egress policy blocks
-(`api.foojay.io` → 403); only a system OpenJDK is present, which won't satisfy the vendor match. So:
-- **App** (`ampairs-app`): rely on **CI** to validate. The coverage bot only posts *after* compile +
-  tests pass, so a green coverage comment = the build/tests passed.
-- **Backend** (`ampairs`): builds + tests locally with the system JDK 21 — run
-  `./gradlew :agent:compileKotlin :agent:test` before pushing.
+The **Ampairs** cloud environment allows the hosts the Gradle build needs and its setup script installs
+the Android SDK (`ANDROID_HOME=/opt/android-sdk`) and the JetBrains JDK. So compile and test before pushing:
+- **App** (`ampairs-app`): `./gradlew :androidApp:compileDebugSources :desktopApp:compileKotlin` plus the
+  changed module's tests, e.g. `:feature:tax:desktopTest`. A cold build takes about 6 minutes. If Maven
+  Central answers 429 on a cold build, re-run with `--max-workers=2`.
+- **iOS**: rely on the macOS job in `pr.yml`.
+- **Backend** (`ampairs`): `./gradlew :<module>:test`; no setup needed.
+
+In a session on another environment, a blocked `api.foojay.io` or a missing SDK means the environment is
+wrong, not the code.
 
 ---
 
