@@ -10,11 +10,12 @@ actual object PlatformConfig {
     /**
      * Called from composeApp/androidMain with BuildConfig values before Koin initializes.
      */
-    fun configure(apiBaseUrl: String, environment: String, isDebug: Boolean) {
+    fun configure(apiBaseUrl: String, environment: String, isDebug: Boolean, backendLogin: Boolean = false) {
         configured = AppConfig(
             apiBaseUrl = apiBaseUrl,
             environment = Environment.fromString(environment),
-            isDebug = isDebug
+            isDebug = isDebug,
+            backendLogin = backendLogin,
         )
     }
 
