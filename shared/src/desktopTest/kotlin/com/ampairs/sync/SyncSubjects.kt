@@ -55,6 +55,7 @@ import com.ampairs.pricing.sync.GeoZoneSyncDelegate
 import com.ampairs.pricing.sync.OfferSyncDelegate
 import com.ampairs.pricing.sync.PriceListItemSyncDelegate
 import com.ampairs.pricing.sync.PriceListSyncDelegate
+import com.ampairs.file.api.FileRepository
 import com.ampairs.printing.data.api.TemplateApi
 import com.ampairs.printing.data.api.TemplateDto
 import com.ampairs.printing.data.api.toEntity
@@ -546,7 +547,7 @@ val syncSubjects: List<SubjectFactory> = listOf(
             override suspend fun pushTemplates(templates: List<TemplateDto>) = server.receive(templates) { PushedRow(it.id, it.active) }
         }
         SyncSubject(
-            SyncEntity.PRINT_TEMPLATE, server, TemplateSyncDelegate(api, dao),
+            SyncEntity.PRINT_TEMPLATE, server, TemplateSyncDelegate(api, dao, unused<FileRepository>()),
             toWire = {
                 TemplateDto(
                     id = it.id, documentType = "INVOICE", printerClass = "A4", name = it.note, templateJson = "{}",

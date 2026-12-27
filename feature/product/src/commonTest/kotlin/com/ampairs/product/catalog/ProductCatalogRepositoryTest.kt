@@ -201,8 +201,9 @@ private class FakeFileRepository : FileRepository {
         Result.success(Unit)
     override suspend fun pullFromServer(entityType: FileEntityType, entityUid: String): Result<Int> =
         Result.success(0)
-    override suspend fun readFileBytes(fileUid: String): Result<ByteArray> =
+    override suspend fun readFileBytes(entityType: FileEntityType, entityUid: String, fileUid: String): Result<ByteArray> =
         Result.failure(NotImplementedError("not exercised"))
+    override suspend fun isUploadPending(fileUid: String): Boolean = false
 }
 
 // ---- DAO fakes (private to this file) ----

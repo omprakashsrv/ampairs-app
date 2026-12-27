@@ -96,6 +96,7 @@ import ampairsapp.feature.printing.generated.resources.printing_divider_char
 import ampairsapp.feature.printing.generated.resources.printing_edit_template
 import ampairsapp.feature.printing.generated.resources.printing_field_key
 import ampairsapp.feature.printing.generated.resources.printing_grid_columns
+import ampairsapp.feature.printing.generated.resources.printing_html_file_not_saved
 import ampairsapp.feature.printing.generated.resources.printing_large
 import ampairsapp.feature.printing.generated.resources.printing_live_preview
 import ampairsapp.feature.printing.generated.resources.printing_move_down
@@ -107,6 +108,7 @@ import ampairsapp.feature.printing.generated.resources.printing_save
 import ampairsapp.feature.printing.generated.resources.printing_spacer_lines
 import ampairsapp.feature.printing.generated.resources.printing_static_template
 import ampairsapp.feature.printing.generated.resources.printing_static_template_note
+import ampairsapp.feature.printing.generated.resources.printing_template_file_unavailable
 import ampairsapp.feature.printing.generated.resources.printing_template_name
 import ampairsapp.feature.printing.generated.resources.printing_weight
 import com.ampairs.printing.core.model.Align
@@ -195,6 +197,7 @@ fun TemplateEditScreen(
                 Row(Modifier.fillMaxSize()) {
                     EditorList(
                         template = template,
+                        saveFailed = state.saveFailed,
                         viewModel = viewModel,
                         modifier = Modifier.width(sidebarWidth).fillMaxHeight(),
                     )
@@ -204,6 +207,7 @@ fun TemplateEditScreen(
                         TemplatePreviewPane(
                             template = template,
                             previewHtml = state.previewHtml,
+                            htmlFileUnavailable = state.htmlFileUnavailable,
                             previewElements = state.previewElements,
                             modifier = Modifier.fillMaxWidth().weight(1f),
                         )
@@ -228,13 +232,14 @@ fun TemplateEditScreen(
                         ) { Text(stringResource(Res.string.printing_live_preview)) }
                     }
                     if (tab == 0) {
-                        EditorList(template, viewModel, Modifier.fillMaxWidth().weight(1f))
+                        EditorList(template, state.saveFailed, viewModel, Modifier.fillMaxWidth().weight(1f))
                     } else {
                         Column(Modifier.fillMaxWidth().weight(1f)) {
                             PreviewHeader(template.printerClass)
                             TemplatePreviewPane(
                                 template = template,
                                 previewHtml = state.previewHtml,
+                                htmlFileUnavailable = state.htmlFileUnavailable,
                                 previewElements = state.previewElements,
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                             )
@@ -247,14 +252,19 @@ fun TemplateEditScreen(
 }
 
 @Composable
-private fun EditorList(template: Template, viewModel: TemplateEditViewModel, modifier: Modifier = Modifier) {
+private fun EditorList(
+    template: Template,
+    saveFailed: Boolean,
+    viewModel: TemplateEditViewModel,
+    modifier: Modifier = Modifier,
+) {
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (template.kind == TemplateKind.STATIC) {
-            staticTemplateItems(template, viewModel)
+            staticTemplateItems(template, saveFailed, viewModel)
         } else {
             templateEditorItems(template, viewModel)
         }
@@ -337,10 +347,19 @@ private fun AddBlockButton(icon: androidx.compose.ui.graphics.vector.ImageVector
 private fun TemplatePreviewPane(
     template: Template,
     previewHtml: String?,
+    htmlFileUnavailable: Boolean,
     previewElements: List<PrintElement>,
     modifier: Modifier = Modifier,
 ) {
-    if (template.printerClass == PrinterClass.PAGE) {
+    if (htmlFileUnavailable) {
+        Box(modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(Res.string.printing_template_file_unavailable),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    } else if (template.printerClass == PrinterClass.PAGE) {
         // The page preview is a native WebView (a heavyweight SwingPanel on desktop). It must fill its
         // slot directly — wrapping it in a width-capped / centered Box mis-sizes the native panel and
         // it overflows the pane off-screen. Let it fill and scroll natively.
@@ -373,6 +392,7 @@ private fun TemplatePreviewPane(
 /** Editor for a STATIC (HTML-file) template: rename + re-import the .html file; preview is live. */
 private fun LazyListScope.staticTemplateItems(
     template: Template,
+    saveFailed: Boolean,
     viewModel: TemplateEditViewModel,
 ) {
     item {
@@ -400,6 +420,13 @@ private fun LazyListScope.staticTemplateItems(
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
                     Text(stringResource(Res.string.printing_replace_html))
+                }
+                if (saveFailed) {
+                    Text(
+                        stringResource(Res.string.printing_html_file_not_saved),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
         }

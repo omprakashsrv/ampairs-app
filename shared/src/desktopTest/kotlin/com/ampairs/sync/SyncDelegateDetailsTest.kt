@@ -192,7 +192,7 @@ class SyncDelegateDetailsTest {
     private val fileManager = object : FileManager by unused() {
         override suspend fun readFile(filePath: String) = byteArrayOf(1)
     }
-    private val fileDelegate = FileSyncDelegate(db.fileDao(), fileApi, fileManager)
+    private val fileDelegate = FileSyncDelegate(db.fileDao(), fileApi, fileManager, db.syncStateDao())
 
     private suspend fun saveFile(uid: String, localPath: String? = "/$uid", imageUrl: String = "", deleted: Boolean = false) = db.fileDao().insert(
         FileEntity(

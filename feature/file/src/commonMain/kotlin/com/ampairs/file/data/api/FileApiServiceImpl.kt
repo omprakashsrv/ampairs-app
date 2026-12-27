@@ -16,10 +16,13 @@ import com.ampairs.file.util.FileLogger
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.request.get
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.content.PartData
+import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
 
 @Inject
@@ -93,6 +96,13 @@ class FileApiServiceImpl(
             params,
         )
         response.data ?: EntityImageListApiModel()
+    }
+
+    override suspend fun download(fileUid: String): Result<ByteArray> = runCatching {
+        val response = client.get(ApiUrlBuilder.fileUrl("v1/images/$fileUid/download"))
+        // Not the shared get(): the answer is the bare file, not a Response<T>.
+        if (!response.status.isSuccess()) error("Download of $fileUid failed: HTTP ${response.status.value}")
+        response.body<ByteArray>().also { check(it.isNotEmpty()) { "Downloaded file $fileUid is empty" } }
     }
 
     override suspend fun deleteImage(imageUid: String): Result<Unit> = runCatching {

@@ -15,6 +15,12 @@ interface FileRepository {
     suspend fun setPrimaryFile(entityType: FileEntityType, entityUid: String, fileUid: String): Result<Unit>
     suspend fun pullFromServer(entityType: FileEntityType, entityUid: String): Result<Int>
 
-    /** Read a stored file's raw bytes from the local cache. Fails if it isn't cached on this device. */
-    suspend fun readFileBytes(fileUid: String): Result<ByteArray>
+    /**
+     * Read a stored file's raw bytes. A file that isn't on this device yet is downloaded and kept, so
+     * later reads work offline. Fails when it is neither here nor downloadable right now.
+     */
+    suspend fun readFileBytes(entityType: FileEntityType, entityUid: String, fileUid: String): Result<ByteArray>
+
+    /** True while the file exists only on this device, so no other device could download it. */
+    suspend fun isUploadPending(fileUid: String): Boolean
 }

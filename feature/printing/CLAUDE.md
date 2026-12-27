@@ -48,6 +48,11 @@ Template (DYNAMIC blocks | STATIC html file)
   `PrintEngine.buildStatic` substitutes only the placeholders. Imported via FileKit picker in
   `TemplateListViewModel.importStaticTemplate`. Sample templates:
   `commonMain/composeResources/files/templates/{invoice_sample,order_sample}.html`.
+  - `FileRepository.readFileBytes` downloads a file this device doesn't have and keeps it. A template
+    pull does the same for every active template, so other devices can print offline afterwards.
+  - A template is pushed only after its file is uploaded; until then other devices would get a
+    template without a document. `FileSyncDelegate` requests the push when the upload is done.
+  - The editor stores a picked replacement on **save**, not before, and deletes the old file last.
 
 `StaticHtmlResolver` supports `{{field}}`, `{{ref.field}}` (nested entity, e.g. `customer.name`),
 and `{{#lines}}…{{/lines}}` repeat sections; values are HTML-escaped.
