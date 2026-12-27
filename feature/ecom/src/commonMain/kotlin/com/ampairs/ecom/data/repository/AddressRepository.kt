@@ -35,7 +35,8 @@ class AddressRepository(
         val result = api.getAddresses()
         return result.fold(
             onSuccess = { list ->
-                addressDao.upsertAll(list.map { it.toEntity(synced = 1) })
+                // Local unsynced edits win until pushed.
+                addressDao.upsertAll(list.map { it.toEntity(synced = 1) }.filter { addressDao.byId(it.uid)?.synced != 0 })
                 // Server is authoritative: drop synced rows it no longer returns (heals stale
                 // duplicates from older client-uid divergence). Only prune when the server
                 // actually returned addresses, to avoid wiping on a transient empty response.
@@ -57,8 +58,8 @@ class AddressRepository(
         for (row in pending) {
             pushRow(row).onSuccess { pushed++ }.onFailure { failures++ }
         }
-        return if (pushed == 0 && failures > 0) {
-            Result.failure(Exception("Failed to push pending addresses — will retry"))
+        return if (failures > 0) {
+            Result.failure(Exception("$failures address(es) failed to push — will retry"))
         } else {
             Result.success(pushed)
         }
@@ -83,24 +84,19 @@ class AddressRepository(
     /** Pushes one row; returns the uid it now lives under server-side (see [ensureSynced]). */
     private suspend fun pushRow(row: CustomerAddressEntity): Result<String> {
         return if (row.active == 0) {
-            api.deleteAddress(row.uid).onSuccess { addressDao.hardDelete(row.uid) }.map { row.uid }
+            api.deleteAddress(row.uid).onSuccess { addressDao.markPushed(row) }.map { row.uid }
         } else {
             val request = row.toRequest()
             // Try update first, fall back to create — mirrors the standard push pattern.
             api.updateAddress(row.uid, request)
                 .recoverCatching { api.createAddress(request).getOrThrow() }
                 .map { resp ->
-                    if (resp.uid.isNotBlank() && resp.uid != row.uid) {
-                        // Server assigned a different uid (legacy data created before the server
-                        // honored client uids). Adopt it so the next pull upserts the same row
-                        // instead of inserting a duplicate.
-                        addressDao.hardDelete(row.uid)
-                        addressDao.upsert(row.copy(uid = resp.uid, synced = 1))
-                        resp.uid
-                    } else {
-                        addressDao.upsert(row.copy(synced = 1))
-                        row.uid
-                    }
+                    // The server may assign a different uid (legacy data created before the server
+                    // honored client uids). Adopt it so the next pull upserts the same row instead
+                    // of inserting a duplicate.
+                    val serverUid = resp.uid.ifBlank { row.uid }
+                    addressDao.markPushed(row, serverUid)
+                    serverUid
                 }
         }
     }

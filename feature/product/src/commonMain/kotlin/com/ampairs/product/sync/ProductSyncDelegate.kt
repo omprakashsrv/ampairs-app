@@ -144,6 +144,7 @@ class ProductSyncDelegate(
             val batch = pageResp.content
             // Permanently delete locally anything the server reports as DELETED.
             batch.filter { it.status?.equals("DELETED", ignoreCase = true) == true }
+                .filter { productDao.productById(it.id)?.synced != 0 }
                 .forEach { productDao.deleteById(it.id) }
             // Upsert the rest.
             val toUpsert = batch.filter { it.status?.equals("DELETED", ignoreCase = true) != true }
@@ -182,8 +183,12 @@ class ProductSyncDelegate(
     private suspend fun refreshProductFromServer(productId: String) {
         productApi.getProduct(productId)
             .onSuccess { model ->
-                productDao.insertAll(reconcileWithLocal(listOf(model).asDatabaseModel()))
                 val deleted = model.status?.equals("DELETED", ignoreCase = true) == true
+                if (!deleted) {
+                    productDao.insertAll(reconcileWithLocal(listOf(model).asDatabaseModel()))
+                } else if (productDao.productById(model.id)?.synced != 0) {
+                    productDao.deleteById(model.id)
+                }
                 val convs = if (deleted) emptyList() else model.unitConversions.map { it.toConversionData(model.id) }
                 unitConversionSync.replaceConversionsFromServer(model.id, convs)
                 ProductLogger.i("ProductSyncDelegate", "✅ Refreshed product from server: $productId")

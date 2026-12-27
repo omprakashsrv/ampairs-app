@@ -49,7 +49,9 @@ class ProductCatalogSyncRepository(
         do {
             val pageResp = api.getGroupsSync(lastSync = null, page = page, size = 100).getOrThrow()
             val batch = pageResp.content
-            if (batch.isNotEmpty()) groupDao.insertAll(batch.asGroupDatabaseEntity())
+            // Local unsynced edits win until pushed.
+            val accepted = batch.asGroupDatabaseEntity().filter { groupDao.groupById(it.id)?.synced != 0 }
+            if (accepted.isNotEmpty()) groupDao.insertAll(accepted)
             total += batch.size
             hasNext = pageResp.hasNext
             page++
@@ -64,7 +66,9 @@ class ProductCatalogSyncRepository(
         do {
             val pageResp = api.getCategoriesSync(lastSync = null, page = page, size = 100).getOrThrow()
             val batch = pageResp.content
-            if (batch.isNotEmpty()) categoryDao.insertAll(batch.asCategoryDatabaseEntity())
+            // Local unsynced edits win until pushed.
+            val accepted = batch.asCategoryDatabaseEntity().filter { categoryDao.categoryById(it.id)?.synced != 0 }
+            if (accepted.isNotEmpty()) categoryDao.insertAll(accepted)
             total += batch.size
             hasNext = pageResp.hasNext
             page++
@@ -79,7 +83,9 @@ class ProductCatalogSyncRepository(
         do {
             val pageResp = api.getBrandsSync(lastSync = null, page = page, size = 100).getOrThrow()
             val batch = pageResp.content
-            if (batch.isNotEmpty()) brandDao.insertAll(batch.asBrandDatabaseEntity())
+            // Local unsynced edits win until pushed.
+            val accepted = batch.asBrandDatabaseEntity().filter { brandDao.brandById(it.id)?.synced != 0 }
+            if (accepted.isNotEmpty()) brandDao.insertAll(accepted)
             total += batch.size
             hasNext = pageResp.hasNext
             page++
@@ -94,7 +100,9 @@ class ProductCatalogSyncRepository(
         do {
             val pageResp = api.getSubCategoriesSync(lastSync = null, page = page, size = 100).getOrThrow()
             val batch = pageResp.content
-            if (batch.isNotEmpty()) subCategoryDao.insertAll(batch.asSubCategoryDatabaseEntity())
+            // Local unsynced edits win until pushed.
+            val accepted = batch.asSubCategoryDatabaseEntity().filter { subCategoryDao.subCategoryById(it.id)?.synced != 0 }
+            if (accepted.isNotEmpty()) subCategoryDao.insertAll(accepted)
             total += batch.size
             hasNext = pageResp.hasNext
             page++

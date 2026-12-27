@@ -11,6 +11,7 @@ plugins {
     alias(libs.plugins.kotlinCocoapods)
     alias(libs.plugins.sentryPlugin)
     alias(libs.plugins.metro)
+    alias(libs.plugins.kover)
 }
 
 configurations.all {
@@ -216,6 +217,11 @@ kotlin {
                 implementation(libs.kermit)
 
                 implementation(project(":tally"))
+            }
+        }
+        val desktopTest by getting {
+            dependencies {
+                implementation(kotlin("test"))
             }
         }
 

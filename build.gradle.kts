@@ -69,4 +69,5 @@ dependencies {
     kover(project(":feature:product"))
     kover(project(":feature:order"))
     kover(project(":feature:agent"))
+    kover(project(":shared")) // its tests run the sync delegates of every feature
 }

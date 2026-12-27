@@ -95,7 +95,7 @@ class ProductStandardCostSyncDelegate(
             ).getOrThrow()
             val batch = pageResp.content
             // Permanently delete locally anything the server reports as deleted/inactive.
-            batch.filter { !it.active }.forEach { dao.deleteByUid(it.uid) }
+            batch.filter { !it.active && dao.getById(it.uid)?.synced != false }.forEach { dao.deleteByUid(it.uid) }
             // Upsert the rest (local unsynced edits win — they aren't overwritten until pushed).
             val toUpsert = batch.filter { it.active }.map { it.toEntity() }
             if (toUpsert.isNotEmpty()) dao.insertAll(reconcileWithLocal(toUpsert))

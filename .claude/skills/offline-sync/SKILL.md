@@ -268,6 +268,8 @@ suspend fun markPushed(pushed: MyEntity) {
 - Documents with lines (order, invoice, purchase, form) compare the lines too, and save header + lines
   in one DAO transaction so a push never reads half an edit.
 - `MarkPushedTest` in `:data:database` covers every DAO with a `markPushed(row)` automatically.
+- `SyncDelegateContractTest` in `:shared` (`desktopTest`) runs the push/pull rules on this page against each
+  delegate. Add a new entity to `syncSubjects` there; a test fails until you do.
 
 ## Delegate Pull Pattern
 
