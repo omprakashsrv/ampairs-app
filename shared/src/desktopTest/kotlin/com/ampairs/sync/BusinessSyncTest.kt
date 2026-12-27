@@ -126,6 +126,23 @@ class BusinessSyncTest {
     }
 
     @Test
+    fun `an emptied field is sent as cleared`() = runBlocking {
+        server = server.copy(phone = "+911", city = "Pune")
+        delegate.pullFromServer()
+        repository.updateBusinessProfile(
+            BusinessProfileUpdateRequest(name = "mine", businessType = "RETAIL", city = "Pune", phone = null, customAttributes = emptyMap())
+        )
+
+        delegate.pushPendingToServer()
+
+        val cleared = pushed.single().clearFields
+        assertEquals(listOf(true, true, false), listOf("phone", "custom_attributes", "city").map { it in cleared })
+        // Names as the backend expects them.
+        val names = BusinessPayload.serializer().descriptor.let { d -> List(d.elementsCount, d::getElementName) }
+        assertEquals(emptyList(), cleared - names.toSet())
+    }
+
+    @Test
     fun `nothing is sent when nothing was edited`() = runBlocking {
         delegate.pullFromServer()
 
