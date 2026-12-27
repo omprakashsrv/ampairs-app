@@ -7,7 +7,9 @@ package com.ampairs.common.config
 data class AppConfig(
     val apiBaseUrl: String,
     val environment: Environment,
-    val isDebug: Boolean = environment == Environment.DEV
+    val isDebug: Boolean = environment == Environment.DEV,
+    /** Log in with the backend's own code where Firebase is the default. Only for builds against a test backend. */
+    val backendLogin: Boolean = false,
 ) {
 
     /**

@@ -18,6 +18,11 @@ kotlin {
 val localProperties = Properties()
 rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { localProperties.load(it) }
 
+// ./gradlew :androidApp:assembleDebug -PtestBackend=http://10.0.2.2:8099
+// Debug only: talk to a throwaway backend and log in with its fixed test code instead of Firebase.
+// See docs/guides/device-testing.md in the backend repository
+val testBackend = providers.gradleProperty("testBackend").orNull
+
 android {
     namespace = "com.ampairs.app"
     compileSdk { version = release(libs.versions.android.compileSdk.get().toInt()) }
@@ -69,9 +74,11 @@ android {
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"http://192.168.1.22:8080\"")
+            buildConfigField("String", "API_BASE_URL", "\"${testBackend ?: "http://192.168.1.22:8080"}\"")
             buildConfigField("String", "ENVIRONMENT", "\"dev\"")
-            signingConfig = signingConfigs["release"]
+            buildConfigField("boolean", "BACKEND_LOGIN", "${testBackend != null}")
+            // A test build needs no release keystore.
+            signingConfig = signingConfigs[if (testBackend == null) "release" else "debug"]
 
             ndk {
                 debugSymbolLevel = "FULL"
@@ -80,6 +87,7 @@ android {
         release {
             buildConfigField("String", "API_BASE_URL", "\"https://api.ampairs.in\"")
             buildConfigField("String", "ENVIRONMENT", "\"production\"")
+            buildConfigField("boolean", "BACKEND_LOGIN", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

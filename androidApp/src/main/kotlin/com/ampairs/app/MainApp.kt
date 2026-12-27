@@ -27,7 +27,8 @@ class MainApp : Application() {
         PlatformConfig.configure(
             apiBaseUrl = BuildConfig.API_BASE_URL,
             environment = BuildConfig.ENVIRONMENT,
-            isDebug = isDebug
+            isDebug = isDebug,
+            backendLogin = BuildConfig.BACKEND_LOGIN,
         )
 
         initializeSentry(isDebug)
