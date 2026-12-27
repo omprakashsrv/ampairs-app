@@ -31,6 +31,12 @@ interface SyncDelegate {
     suspend fun pushPendingToServer(): SyncResult
 
     /**
+     * Whether an earlier run left work half-sent that no pending push may be recorded for.
+     * CentralSyncService asks once per start and requests a push when it is true.
+     */
+    suspend fun hasInterruptedPush(): Boolean = false
+
+    /**
      * Handle a backend WebSocket event for this entity.
      * Called when another device creates/updates/deletes a record.
      */

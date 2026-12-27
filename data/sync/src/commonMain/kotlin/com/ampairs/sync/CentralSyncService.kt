@@ -6,6 +6,7 @@ import com.ampairs.sync.db.SyncPersistStatus
 import com.ampairs.sync.db.SyncStateDao
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -114,6 +115,9 @@ class CentralSyncService {
         // Replay persisted pending states — push first so local unsynced data reaches the
         // server before we overwrite anything with a pull (e.g. after process death).
         newScope.launch { processPendingStates() }
+
+        val resolver = delegatesResolver
+        newScope.launch { requestInterruptedPushes(resolver, syncDao) }
 
         // Reactively observe SyncStateEntity — fire one push trigger per push *request*. Pulls are
         // driven by WebSocket events, checkpoint reconciliation, and the one-shot
@@ -314,6 +318,28 @@ class CentralSyncService {
                 if (entity in pushEntities) executePush(entity)
                 if (entity in pullEntities) executePull(entity)
             }
+        }
+    }
+
+    /**
+     * Requests a push for entities whose last push was cut off without leaving a PENDING_PUSH behind.
+     * Takes the session's own [resolver] and [syncDao], so a workspace switch can't mix two workspaces.
+     */
+    private suspend fun requestInterruptedPushes(
+        resolver: () -> Map<SyncEntity, SyncDelegate>,
+        syncDao: SyncStateDao,
+    ) {
+        try {
+            resolver().forEach { (entity, delegate) ->
+                if (delegate.hasInterruptedPush() && syncDao.pendingPushRequest(entity) == null) {
+                    log.i { "${entity.name} has an interrupted push — requesting a new one" }
+                    syncDao.markPendingPush(entity, Clock.System.now().toEpochMilliseconds())
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log.w(e) { "Could not check for interrupted pushes" }
         }
     }
 

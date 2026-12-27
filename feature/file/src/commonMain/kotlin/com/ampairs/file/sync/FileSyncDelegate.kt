@@ -44,6 +44,8 @@ class FileSyncDelegate(
             onFailure = { SyncResult.Failure(it) },
         )
 
+    override suspend fun hasInterruptedPush(): Boolean = dao.hasInterruptedUploads()
+
     override suspend fun pullFromServer(): SyncResult = SyncResult.Success(0)
 
     override suspend fun handleBackendEvent(entityId: String, eventType: String): SyncResult =

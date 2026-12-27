@@ -28,8 +28,16 @@ interface FileDao {
     @Query("SELECT * FROM file_items WHERE uid = :uid LIMIT 1")
     suspend fun getByUid(uid: String): FileEntity?
 
-    @Query("SELECT * FROM file_items WHERE (uploadStatus = 'PENDING' OR uploadStatus = 'FAILED') AND softDeleted = 0")
+    /**
+     * Files the server doesn't have yet. Pushes run one at a time, so a row that is still UPLOADING when
+     * a push starts belongs to an upload that was cut off, e.g. because the app was closed.
+     */
+    @Query("SELECT * FROM file_items WHERE uploadStatus IN ('PENDING', 'FAILED', 'UPLOADING') AND softDeleted = 0")
     suspend fun getPendingUploads(): List<FileEntity>
+
+    /** True when an upload was started and never finished, including one whose file was deleted since. */
+    @Query("SELECT EXISTS(SELECT 1 FROM file_items WHERE uploadStatus = 'UPLOADING' AND synced = 0)")
+    suspend fun hasInterruptedUploads(): Boolean
 
     @Query("SELECT * FROM file_items WHERE softDeleted = 1 AND synced = 0")
     suspend fun getPendingDeletes(): List<FileEntity>
