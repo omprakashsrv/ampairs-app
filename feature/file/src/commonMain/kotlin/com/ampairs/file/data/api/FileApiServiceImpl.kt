@@ -2,7 +2,6 @@ package com.ampairs.file.data.api
 
 import com.ampairs.auth.api.TokenRepository
 import com.ampairs.common.ApiUrlBuilder
-import com.ampairs.common.delete
 import com.ampairs.common.get
 import com.ampairs.common.httpClient
 import com.ampairs.common.model.Response
@@ -18,9 +17,11 @@ import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import io.ktor.client.call.body
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.PartData
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ByteReadChannel
@@ -95,7 +96,8 @@ class FileApiServiceImpl(
             ApiUrlBuilder.fileUrl("v1/images/${entityType.backendValue}/$entityUid"),
             params,
         )
-        response.data ?: EntityImageListApiModel()
+        // Never an empty list instead: the caller would take it as "all files were deleted".
+        response.data ?: throw Exception(response.error?.message ?: "No file list for $entityUid")
     }
 
     override suspend fun download(fileUid: String): Result<ByteArray> = runCatching {
@@ -106,7 +108,10 @@ class FileApiServiceImpl(
     }
 
     override suspend fun deleteImage(imageUid: String): Result<Unit> = runCatching {
-        delete<Unit>(client, ApiUrlBuilder.fileUrl("v1/images/$imageUid"))
+        // Not the shared delete(): the answer has no body, so a failure would go unnoticed.
+        val status = client.delete(ApiUrlBuilder.fileUrl("v1/images/$imageUid")).status
+        // 404: the server doesn't have the file, e.g. because it was deleted before its upload.
+        if (!status.isSuccess() && status != HttpStatusCode.NotFound) error("Delete failed: HTTP ${status.value}")
     }
 
     override suspend fun setPrimaryImage(imageUid: String): Result<EntityImageApiModel> = runCatching {

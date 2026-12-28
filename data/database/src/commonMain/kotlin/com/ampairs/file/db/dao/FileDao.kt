@@ -4,6 +4,7 @@ import androidx.room3.Dao
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.Transaction
 import com.ampairs.file.db.entity.FileEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -24,6 +25,49 @@ interface FileDao {
 
     @Query("SELECT * FROM file_items WHERE entityType = :entityType AND entityUid = :entityUid AND softDeleted = 0 ORDER BY displayOrder ASC, createdAt ASC")
     suspend fun getByEntity(entityType: String, entityUid: String): List<FileEntity>
+
+    /** All rows of an entity, including the ones deleted on this device. */
+    @Query("SELECT * FROM file_items WHERE entityType = :entityType AND entityUid = :entityUid")
+    suspend fun getAllByEntity(entityType: String, entityUid: String): List<FileEntity>
+
+    /**
+     * Brings an entity's files in line with [serverRows], the server's list. The user or the push may
+     * have changed a row while the list was on its way, so a row is only removed or brought back if it
+     * was already settled in [before], all rows at the time of the request.
+     */
+    @Transaction
+    suspend fun applyServerList(
+        entityType: String,
+        entityUid: String,
+        before: List<FileEntity>,
+        serverRows: List<FileEntity>,
+    ) {
+        val (deletedBefore, syncedBefore) = before.filter { it.synced == 1 }
+            .partition { it.softDeleted == 1 }
+            .let { (deleted, live) -> deleted.map { it.uid }.toSet() to live.map { it.uid }.toSet() }
+        val local = getAllByEntity(entityType, entityUid)
+
+        val deletedHere = local
+            .filter { it.softDeleted == 1 && !(it.synced == 1 && it.uid in deletedBefore) }
+            .map { it.uid }.toSet()
+        val onServer = serverRows.map { it.uid }.toSet()
+        // The server makes a new main photo take over from the old one; until it has the photo, do so here.
+        val newPrimaryWaiting = local.any {
+            it.uid !in onServer && it.softDeleted == 0 && it.isPrimary == 1 && it.uploadStatus != "COMPLETED" && it.localPath != null
+        }
+        // The upload that is still running may yet fail and then needs its file again.
+        val fileToSend = local.filter { it.uploadStatus != "COMPLETED" }.associate { it.uid to it.localPath }
+        insertAll(
+            serverRows.filter { it.uid !in deletedHere }
+                .map { if (newPrimaryWaiting) it.copy(isPrimary = 0) else it }
+                .map { it.copy(localPath = fileToSend[it.uid]) }
+        )
+
+        local.filter {
+            it.softDeleted == 0 && it.synced == 1 && it.uploadStatus == "COMPLETED" &&
+                it.uid in syncedBefore && it.uid !in onServer
+        }.forEach { hardDeleteByUid(it.uid) }
+    }
 
     @Query("SELECT * FROM file_items WHERE uid = :uid LIMIT 1")
     suspend fun getByUid(uid: String): FileEntity?

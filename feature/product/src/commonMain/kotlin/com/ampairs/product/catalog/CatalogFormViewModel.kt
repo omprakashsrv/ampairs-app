@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class CatalogFormState(
@@ -74,40 +74,45 @@ class CatalogFormViewModel(
     private fun loadItem(id: String) {
         viewModelScope.launch {
             val item = repository.getItemById(catalogType, id) ?: return@launch
-            val file = fileRepository.observePrimaryFile(catalogType.toFileEntityType(), id).first()
-            _state.value = _state.value.copy(
-                name = item.name,
-                active = item.active,
-                currentImageUrl = item.imageUrl,
-                currentFileUid = file?.uid,
-            )
+            _state.update { it.copy(name = item.name, active = item.active) }
+            repository.observeFreshPhoto(catalogType, id).collect { file ->
+                _state.update {
+                    // Once the user has removed or replaced the photo, keep pointing at the one they saw.
+                    if (it.imageRemoved || it.pendingImage != null) it
+                    else it.copy(currentImageUrl = file.effectiveUrl(), currentFileUid = file?.uid)
+                }
+            }
         }
     }
 
     fun onNameChange(name: String) {
-        _state.value = _state.value.copy(name = name, nameError = false)
+        _state.update { it.copy(name = name, nameError = false) }
     }
 
     fun onActiveToggle(active: Boolean) {
-        _state.value = _state.value.copy(active = active)
+        _state.update { it.copy(active = active) }
     }
 
     fun pickImage() {
         viewModelScope.launch {
             val picked = filePicker.pickSingleImage() ?: return@launch
-            _state.value = _state.value.copy(
-                pendingImage = picked,
-                imageRemoved = false,
-            )
+            _state.update {
+                it.copy(
+                    pendingImage = picked,
+                    imageRemoved = false,
+                )
+            }
         }
     }
 
     fun removeImage() {
-        _state.value = _state.value.copy(
-            pendingImage = null,
-            currentImageUrl = null,
-            imageRemoved = true,
-        )
+        _state.update {
+            it.copy(
+                pendingImage = null,
+                currentImageUrl = null,
+                imageRemoved = true,
+            )
+        }
     }
 
     fun save() {
@@ -117,7 +122,7 @@ class CatalogFormViewModel(
             return
         }
         viewModelScope.launch {
-            _state.value = _state.value.copy(isSaving = true)
+            _state.update { it.copy(isSaving = true) }
 
             val resolvedId: String
             val entityResult: Result<Unit>
@@ -135,7 +140,7 @@ class CatalogFormViewModel(
             }
 
             if (entityResult.isFailure) {
-                _state.value = _state.value.copy(isSaving = false)
+                _state.update { it.copy(isSaving = false) }
                 _events.emit(CatalogFormEvent.ShowError(entityResult.exceptionOrNull()?.message ?: "Save failed"))
                 return@launch
             }
@@ -149,7 +154,7 @@ class CatalogFormViewModel(
                         isPrimary = true,
                     )
                     if (imgResult.isFailure) {
-                        _state.value = _state.value.copy(isSaving = false)
+                        _state.update { it.copy(isSaving = false) }
                         _events.emit(CatalogFormEvent.ShowError(imgResult.exceptionOrNull()?.message ?: "Image save failed"))
                         return@launch
                     }
@@ -161,14 +166,14 @@ class CatalogFormViewModel(
                 }
             }
 
-            _state.value = _state.value.copy(isSaving = false)
+            _state.update { it.copy(isSaving = false) }
             syncService.markPendingPush(SyncEntity.PRODUCT_CATALOG)
             _events.emit(CatalogFormEvent.SaveSuccess)
         }
     }
 }
 
-private fun ProductCatalogType.toFileEntityType(): FileEntityType = when (this) {
+internal fun ProductCatalogType.toFileEntityType(): FileEntityType = when (this) {
     ProductCatalogType.BRANDS -> FileEntityType.BRAND
     ProductCatalogType.CATEGORIES -> FileEntityType.CATEGORY
     ProductCatalogType.SUB_CATEGORIES -> FileEntityType.SUB_CATEGORY
