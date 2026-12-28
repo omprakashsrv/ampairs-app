@@ -5,15 +5,19 @@ import com.ampairs.common.di.WorkspaceScope
 import com.ampairs.file.api.FileEntityType
 import com.ampairs.file.api.FileUploadStatus
 import com.ampairs.file.data.api.FileApiService
+import com.ampairs.file.data.api.model.EntityImageApiModel
 import com.ampairs.file.db.dao.FileDao
+import com.ampairs.file.db.entity.FileEntity
 import com.ampairs.file.manager.FileManager
 import com.ampairs.file.util.FileLogger
 import com.ampairs.sync.SyncDelegate
 import com.ampairs.sync.SyncEntity
 import com.ampairs.sync.SyncEntityKey
 import com.ampairs.sync.SyncResult
+import com.ampairs.sync.db.SyncStateDao
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
+import kotlin.time.Clock
 
 /**
  * Owns the file/image central-sync push: multipart upload of pending local files and propagation
@@ -30,6 +34,7 @@ class FileSyncDelegate(
     private val dao: FileDao,
     private val api: FileApiService,
     private val fileManager: FileManager,
+    private val syncStateDao: SyncStateDao,
 ) : SyncDelegate {
 
     private companion object {
@@ -96,9 +101,13 @@ class FileSyncDelegate(
                     failedCount++
                     return@forEach
                 }
-            api.upload(entityType, entity.entityUid, entity.uid, entity.fileName, entity.contentType, imageData, entity.isPrimary == 1).fold(
+            upload(entityType, entity, imageData).fold(
                 onSuccess = { apiModel ->
                     dao.markUploaded(entity.uid, apiModel.imageUrl.toAbsoluteUrl(), apiModel.thumbnailUrl.toAbsoluteUrl())
+                    // The template that uses this file was held back until other devices can download it.
+                    if (entityType == FileEntityType.PRINT_TEMPLATE) {
+                        syncStateDao.markPendingPush(SyncEntity.PRINT_TEMPLATE, Clock.System.now().toEpochMilliseconds())
+                    }
                     syncedCount++
                     FileLogger.d(TAG, "Uploaded: uid=${entity.uid}, imageUrl=${apiModel.imageUrl}")
                 },
@@ -115,6 +124,25 @@ class FileSyncDelegate(
             error("${maxOf(rejectedCount, failedCount)} file change(s) failed to push — will retry on reconnect")
         }
         syncedCount
+    }
+
+    /**
+     * The server stores equal content of one entity once and answers with the uid it already has. A print
+     * template refers to its file by uid, so the file must exist under its own: a trailing HTML comment
+     * makes the content distinct without changing the printout.
+     */
+    private suspend fun upload(
+        entityType: FileEntityType,
+        file: FileEntity,
+        content: ByteArray,
+    ): Result<EntityImageApiModel> {
+        suspend fun send(bytes: ByteArray) = api.upload(
+            entityType, file.entityUid, file.uid, file.fileName, file.contentType, bytes, file.isPrimary == 1,
+        )
+        val first = send(content)
+        val storedAs = first.getOrNull()?.uid ?: return first
+        if (entityType != FileEntityType.PRINT_TEMPLATE || storedAs == file.uid) return first
+        return send(content + "\n<!-- ${file.uid} -->".encodeToByteArray())
     }
 }
 
