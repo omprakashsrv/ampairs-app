@@ -1,5 +1,6 @@
 package com.ampairs.file.domain
 
+import com.ampairs.common.ApiUrlBuilder
 import com.ampairs.common.config.ConfigurationManager
 import com.ampairs.common.di.AppScope
 import com.ampairs.file.api.FileEntityType
@@ -16,9 +17,11 @@ import com.ampairs.sync.SyncEntity
 import com.ampairs.sync.db.SyncStateDao
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * Local-only data access for files/images plus the entity-scoped pull and set-primary calls that
@@ -82,16 +85,74 @@ class FileRepositoryImpl(
         entity.toDomain()
     }
 
-    override suspend fun readFileBytes(fileUid: String): Result<ByteArray> = runCatching {
-        val entity = dao.getByUid(fileUid) ?: error("File not found: $fileUid")
-        val path = entity.localPath ?: error("File not cached locally: $fileUid")
-        fileManager.readFile(path)
+    override suspend fun readFileBytes(
+        entityType: FileEntityType,
+        entityUid: String,
+        fileUid: String,
+    ): Result<ByteArray> = try {
+        val known = dao.getByUid(fileUid)
+        // The recorded path can be stale: the system may clear the cache folder.
+        val local = known?.localPath?.takeIf { fileManager.fileExists(it) }?.let { fileManager.readFile(it) }
+        Result.success(local ?: download(entityType, entityUid, fileUid, known))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        FileLogger.w(TAG, "File not available: uid=$fileUid", e)
+        Result.failure(e)
     }
+
+    private suspend fun download(
+        entityType: FileEntityType,
+        entityUid: String,
+        fileUid: String,
+        known: FileEntity?,
+    ): ByteArray {
+        val bytes = api.download(fileUid).getOrThrow()
+        val localPath = fileManager.saveToCache(fileUid, bytes, known?.fileName ?: fileUid)
+        if (known != null) {
+            dao.updateLocalPath(fileUid, localPath)
+        } else {
+            val now = Clock.System.now().toString()
+            dao.insert(
+                FileEntity(
+                    uid = fileUid,
+                    entityType = entityType.backendValue,
+                    entityUid = entityUid,
+                    fileName = fileUid,
+                    contentType = "",
+                    fileSize = bytes.size.toLong(),
+                    // Also tells the push that the server has this file, should it be deleted here.
+                    imageUrl = ApiUrlBuilder.fileUrl("v1/images/$fileUid/download"),
+                    uploadStatus = FileUploadStatus.COMPLETED.name,
+                    localPath = localPath,
+                    synced = 1,
+                    createdAt = now,
+                    updatedAt = now,
+                )
+            )
+        }
+        FileLogger.d(TAG, "Downloaded: uid=$fileUid, entity=${entityType.backendValue}/$entityUid")
+        return bytes
+    }
+
+    override suspend fun isUploadPending(fileUid: String): Boolean =
+        dao.getByUid(fileUid)?.let { it.uploadStatus != FileUploadStatus.COMPLETED.name && it.softDeleted == 0 } == true
 
     override suspend fun deleteFile(fileUid: String): Result<Unit> = runCatching {
         dao.softDelete(fileUid)
         markPending()
         FileLogger.d(TAG, "Soft deleted: uid=$fileUid")
+    }
+
+    override suspend fun deleteOlderFiles(
+        entityType: FileEntityType,
+        entityUid: String,
+        currentUid: String,
+    ): Result<Unit> = runCatching {
+        val files = dao.getByEntity(entityType.backendValue, entityUid)
+        val current = files.firstOrNull { it.uid == currentUid } ?: return@runCatching
+        val addedAt = Instant.parse(current.createdAt)
+        files.filter { Instant.parse(it.createdAt) < addedAt }.forEach { deleteFile(it.uid).getOrThrow() }
     }
 
     override suspend fun setPrimaryFile(

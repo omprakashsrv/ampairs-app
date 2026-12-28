@@ -21,6 +21,9 @@ interface FileApiService {
         lastSync: String?,
     ): Result<EntityImageListApiModel>
 
+    /** The stored file itself, e.g. the HTML of a print template. */
+    suspend fun download(fileUid: String): Result<ByteArray>
+
     suspend fun deleteImage(imageUid: String): Result<Unit>
 
     suspend fun setPrimaryImage(imageUid: String): Result<EntityImageApiModel>

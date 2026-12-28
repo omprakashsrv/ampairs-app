@@ -79,6 +79,8 @@
     <string name="printing_static_template">Static HTML template</string>
     <string name="printing_static_template_note">This template is a stored .html file. Edit it externally and re-import. Use {{field}} placeholders and {{#lines}}…{{/lines}} for line items.</string>
     <string name="printing_replace_html">Replace HTML file</string>
+    <string name="printing_template_file_unavailable">The HTML file of this template is not available on this device. Connect to the internet and try again.</string>
+    <string name="printing_html_file_not_saved">The HTML file could not be saved. The template was not changed.</string>
     <string name="printing_printers_subtitle">%1$d configured · tap to manage routing</string>
     <string name="printing_no_printers_body">Add a printer to start printing invoices, orders and receipts. Ampairs can find printers on your network, Bluetooth or USB — or use your device's print dialog.</string>
     <string name="printing_discover_printers">Discover printers</string>

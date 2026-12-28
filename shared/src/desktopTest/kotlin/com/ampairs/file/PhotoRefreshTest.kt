@@ -18,10 +18,12 @@ import com.ampairs.product.catalog.CatalogFormViewModel
 import com.ampairs.product.catalog.ProductCatalogRepository
 import com.ampairs.product.catalog.ProductCatalogType
 import com.ampairs.sync.CentralSyncService
+import com.ampairs.sync.SyncResult
 import com.ampairs.sync.unused
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -89,7 +91,7 @@ class PhotoRefreshTest {
         }
 
         val files = FileRepositoryImpl(db.fileDao(), api, fileManager, db.syncStateDao())
-        val push = FileSyncDelegate(db.fileDao(), api, fileManager)
+        val push = FileSyncDelegate(db.fileDao(), api, fileManager, db.syncStateDao())
         val catalog = ProductCatalogRepository(
             db.brandDao(), db.categoryDao(), db.subCategoryDao(), db.groupDao(), files, db.syncStateDao(),
         )
@@ -104,6 +106,9 @@ class PhotoRefreshTest {
             files.saveLocally(type, "X", picked(name), primary).getOrThrow().uid
 
         suspend fun photos(type: FileEntityType) = files.observeFiles(type, "X").first().map { it.uid }
+
+        suspend fun mainPhotos(type: FileEntityType) =
+            files.observeFiles(type, "X").first().filter { it.isPrimary }.map { it.uid }
 
         suspend fun listPhoto(type: ProductCatalogType = ProductCatalogType.BRANDS) =
             catalog.observeAllItems(type).first().single().imageUrl
@@ -287,7 +292,7 @@ class PhotoRefreshTest {
 
             b.files.pullFromServer(type, "X").getOrThrow()
 
-            assertEquals(mine, b.files.observePrimaryFile(type, "X").first()?.uid, "$type")
+            assertEquals(listOf(mine), b.mainPhotos(type), "$type")
             b.push.pushPendingToServer()
             assertTrue(mine in server.photos, "$type")
         }
@@ -312,7 +317,7 @@ class PhotoRefreshTest {
 
             b.push.pushPendingToServer()
 
-            assertEquals(mine, b.files.observePrimaryFile(type, "X").first()?.uid, "$type")
+            assertEquals(listOf(mine), b.mainPhotos(type), "$type")
         }
     }
 
@@ -326,6 +331,22 @@ class PhotoRefreshTest {
 
         b.open().await { it.currentImageUrl == "https://img/$mine" && it.currentFileUid == mine }
         assertEquals("https://img/$mine", b.listPhoto())
+    }
+
+    @Test
+    fun `an upload whose answer is lost after a refresh is sent again and settles`() = runBlocking {
+        val mine = b.addPhoto(FileEntityType.BRAND)
+        b.whileUploadAnswerTravels = {
+            b.files.pullFromServer(FileEntityType.BRAND, "X").getOrThrow()
+            error("timeout")
+        }
+        assertIs<SyncResult.Failure>(b.push.pushPendingToServer())
+
+        b.whileUploadAnswerTravels = {}
+        assertIs<SyncResult.Success>(b.push.pushPendingToServer())
+
+        assertEquals(emptyList(), b.db.fileDao().getPendingUploads())
+        assertEquals(listOf(mine), b.mainPhotos(FileEntityType.BRAND))
     }
 
     // ---- helpers -----------------------------------------------------------------------------------

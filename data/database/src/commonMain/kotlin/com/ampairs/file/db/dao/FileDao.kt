@@ -55,9 +55,12 @@ interface FileDao {
         val newPrimaryWaiting = local.any {
             it.uid !in onServer && it.softDeleted == 0 && it.isPrimary == 1 && it.uploadStatus != "COMPLETED" && it.localPath != null
         }
+        // The upload that is still running may yet fail and then needs its file again.
+        val fileToSend = local.filter { it.uploadStatus != "COMPLETED" }.associate { it.uid to it.localPath }
         insertAll(
             serverRows.filter { it.uid !in deletedHere }
                 .map { if (newPrimaryWaiting) it.copy(isPrimary = 0) else it }
+                .map { it.copy(localPath = fileToSend[it.uid]) }
         )
 
         local.filter {
@@ -85,6 +88,9 @@ interface FileDao {
 
     @Query("UPDATE file_items SET uploadStatus = :status WHERE uid = :uid")
     suspend fun updateUploadStatus(uid: String, status: String)
+
+    @Query("UPDATE file_items SET localPath = :localPath WHERE uid = :uid")
+    suspend fun updateLocalPath(uid: String, localPath: String)
 
     /** A file deleted while it was uploading stays unsynced, so the delete is still pushed. */
     @Query("UPDATE file_items SET imageUrl = :imageUrl, thumbnailUrl = :thumbnailUrl, uploadStatus = 'COMPLETED', synced = CASE WHEN softDeleted = 1 THEN 0 ELSE 1 END WHERE uid = :uid")

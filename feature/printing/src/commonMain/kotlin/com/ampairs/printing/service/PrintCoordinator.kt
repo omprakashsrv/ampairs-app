@@ -1,5 +1,7 @@
 package com.ampairs.printing.service
 
+import ampairsapp.feature.printing.generated.resources.Res
+import ampairsapp.feature.printing.generated.resources.printing_template_file_unavailable
 import com.ampairs.common.di.WorkspaceScope
 import com.ampairs.printing.core.engine.PrintEngine
 import com.ampairs.printing.core.model.DocumentType
@@ -8,13 +10,13 @@ import com.ampairs.printing.core.model.PlainValueFormatter
 import com.ampairs.printing.core.model.PrintJobState
 import com.ampairs.printing.core.model.PrinterClass
 import com.ampairs.printing.core.model.Template
-import com.ampairs.printing.core.model.TemplateKind
 import com.ampairs.printing.core.model.ValueFormatter
 import com.ampairs.printing.core.provider.PrintValueProvider
 import com.ampairs.file.api.FileRepository
 import com.ampairs.printing.core.spool.PrintJob
 import com.ampairs.printing.core.spool.SendOutcome
 import com.ampairs.printing.core.spool.SpoolPolicy
+import com.ampairs.printing.data.readHtml
 import com.ampairs.printing.data.repository.PrintJobRepository
 import com.ampairs.printing.data.repository.PrinterRepository
 import com.ampairs.printing.data.repository.TemplateRepository
@@ -23,6 +25,7 @@ import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlin.time.Clock
+import org.jetbrains.compose.resources.getString
 
 /**
  * End-to-end print entry point: resolve the routed printer + the active template (falling back to a
@@ -138,8 +141,10 @@ class PrintCoordinator(
         jobRepository.save(job)
 
         return runCatching {
-            val document = if (template.kind == TemplateKind.STATIC && template.htmlFileUid != null) {
-                val html = fileRepository.readFileBytes(template.htmlFileUid!!).getOrThrow().decodeToString()
+            val html = fileRepository.readHtml(template)?.getOrElse {
+                throw IllegalStateException(getString(Res.string.printing_template_file_unavailable), it)
+            }
+            val document = if (html != null) {
                 engine.buildStatic(template, documentId, provider, html)
             } else {
                 engine.build(template, documentId, provider)

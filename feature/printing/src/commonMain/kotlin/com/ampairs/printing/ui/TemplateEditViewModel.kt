@@ -21,6 +21,7 @@ import com.ampairs.printing.core.model.TemplateColumn
 import com.ampairs.printing.core.model.TemplateKind
 import com.ampairs.printing.core.model.TemplateStyle
 import com.ampairs.printing.core.render.RenderedOutput
+import com.ampairs.printing.data.readHtml
 import com.ampairs.printing.data.repository.TemplateRepository
 import com.ampairs.printing.preview.SampleValueProvider
 import com.ampairs.printing.render.html.HtmlRenderer
@@ -57,6 +58,10 @@ data class TemplateEditUiState(
     val previewElements: List<PrintElement> = emptyList(),
     /** Rendered HTML for the page (inkjet/laser) preview; null for non-page templates. */
     val previewHtml: String? = null,
+    /** The template's HTML file is not on this device and could not be downloaded. */
+    val htmlFileUnavailable: Boolean = false,
+    /** The picked HTML file could not be stored, so nothing was saved. */
+    val saveFailed: Boolean = false,
 )
 
 /**
@@ -84,6 +89,9 @@ class TemplateEditViewModel(
     private val sampleProvider = SampleValueProvider()
     private var previewJob: Job? = null
 
+    /** Picked replacement for the HTML file. Stored on [save], so that leaving the editor changes nothing. */
+    private var pickedHtml: FilePickerResult? = null
+
     init {
         viewModelScope.launch {
             val template = repository.getTemplate(templateId)
@@ -94,7 +102,7 @@ class TemplateEditViewModel(
 
     fun updateName(name: String) = mutate { it.copy(name = name) }
 
-    /** Re-import the HTML file for a STATIC template (replaces the stored file, keeps the template). */
+    /** Pick another HTML file for a STATIC template (replaces the stored file on save, keeps the template). */
     fun replaceHtmlFile() {
         viewModelScope.launch {
             val template = _uiState.value.template ?: return@launch
@@ -103,21 +111,21 @@ class TemplateEditViewModel(
                 type = FileKitType.File(setOf("html", "htm")),
                 dialogSettings = defaultFileDialogSettings(),
             ) ?: return@launch
-            val saved = fileRepository.saveLocally(
-                entityType = FileEntityType.PRINT_TEMPLATE,
-                entityUid = template.id,
-                result = FilePickerResult(
+            onHtmlFilePicked(
+                FilePickerResult(
                     fileName = file.name,
                     contentType = "text/html",
                     fileSize = file.size(),
                     imageData = file.readBytes(),
-                ),
-                isPrimary = true,
-            ).getOrNull() ?: return@launch
-            val oldUid = template.htmlFileUid
-            mutate { it.copy(htmlFileUid = saved.uid, name = file.name.substringBeforeLast(".")) }
-            if (oldUid != null && oldUid != saved.uid) fileRepository.deleteFile(oldUid)
+                )
+            )
         }
+    }
+
+    /** Preview [file] in place of the stored one until [save]. */
+    fun onHtmlFilePicked(file: FilePickerResult) {
+        pickedHtml = file
+        mutate { it.copy(name = file.fileName.substringBeforeLast(".")) }
     }
 
     /** Update the primary editable text of a block (StaticText.text, KeyValue.label, etc.). */
@@ -211,12 +219,35 @@ class TemplateEditViewModel(
 
     fun save() {
         val template = _uiState.value.template ?: return
-        _uiState.update { it.copy(saving = true) }
+        _uiState.update { it.copy(saving = true, saveFailed = false) }
         viewModelScope.launch {
-            repository.save(template)
-            _uiState.update { it.copy(saving = false) }
-            _savedEvent.tryEmit(Unit)
+            val saved = if (template.kind == TemplateKind.STATIC) saveHtmlTemplate(template) else {
+                repository.save(template)
+                true
+            }
+            _uiState.update { it.copy(saving = false, saveFailed = !saved) }
+            if (saved) _savedEvent.tryEmit(Unit)
         }
+    }
+
+    /** @return false when the picked file could not be stored; the template is left as it was. */
+    private suspend fun saveHtmlTemplate(template: Template): Boolean {
+        // Read again: a sync may have brought another file since the editor was opened.
+        val currentUid = repository.getTemplate(template.id)?.htmlFileUid ?: template.htmlFileUid
+        val picked = pickedHtml
+        if (picked == null) {
+            repository.save(template.copy(htmlFileUid = currentUid))
+            return true
+        }
+        val newUid = fileRepository.saveLocally(
+            entityType = FileEntityType.PRINT_TEMPLATE,
+            entityUid = template.id,
+            result = picked,
+            isPrimary = true,
+        ).getOrNull()?.uid ?: return false
+        // The old file is deleted by TemplateSyncDelegate, once no other device can be sent to it any more.
+        repository.save(template.copy(htmlFileUid = newUid))
+        return true
     }
 
     // ── helpers ────────────────────────────────────────────────────────────────
@@ -274,17 +305,22 @@ class TemplateEditViewModel(
         val template = _uiState.value.template ?: return
         previewJob?.cancel()
         previewJob = viewModelScope.launch {
-            val document = if (template.kind == TemplateKind.STATIC && template.htmlFileUid != null) {
-                val html = fileRepository.readFileBytes(template.htmlFileUid!!).getOrNull()?.decodeToString() ?: ""
+            val source = pickedHtml?.let { Result.success(it.imageData.decodeToString()) } ?: fileRepository.readHtml(template)
+            if (source?.isFailure == true) {
+                _uiState.update { it.copy(previewHtml = null, previewElements = emptyList(), htmlFileUnavailable = true) }
+                return@launch
+            }
+            val html = source?.getOrNull()
+            val document = if (html != null) {
                 engine.buildStatic(template, "preview", sampleProvider, html)
             } else {
                 engine.build(template, "preview", sampleProvider)
             }
             if (template.printerClass == PrinterClass.PAGE) {
-                val html = (htmlRenderer.render(document, previewProfile(template)) as? RenderedOutput.Markup)?.html
-                _uiState.update { it.copy(previewHtml = html, previewElements = emptyList()) }
+                val markup = (htmlRenderer.render(document, previewProfile(template)) as? RenderedOutput.Markup)?.html
+                _uiState.update { it.copy(previewHtml = markup, previewElements = emptyList(), htmlFileUnavailable = false) }
             } else {
-                _uiState.update { it.copy(previewElements = document.blocks, previewHtml = null) }
+                _uiState.update { it.copy(previewElements = document.blocks, previewHtml = null, htmlFileUnavailable = false) }
             }
         }
     }
